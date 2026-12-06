@@ -639,17 +639,18 @@ CAT2_THEMES = ("少年邮局与邮文化", "场馆课程与馆校合作", "儿�
                "全学科阅读与书香校园", "跨区域合作", "在地化资源")
 
 
-def build_topup_prompt(need, issue, pool, today_cn):
+def build_topup_prompt(need, issue, pool, today_cn, banned_urls=None):
     """构造补写 prompt：只要 need 篇，排除已选用 URL，规则与主 prompt 一致。"""
+    banned = set(banned_urls or [])
     used_urls = []
     used_titles = []
     for cat in ("cat1", "cat2"):
         for art in issue.get(cat, []):
             used_urls.append(art.get("u", ""))
             used_titles.append(art.get("t", ""))
-    used_set = set(u for u in used_urls if u)
-    # 排除已用 URL 后的剩余来源池
-    rest = [s for s in pool if s.get("uri") not in used_set]
+    used_set = set(u for u in used_urls if u) | banned
+    # 排除已用/已失效 URL 后的剩余来源池
+    rest = [s for s in pool if s.get("uri") not in used_set and s.get("src_url", "") not in used_set]
     pool_lines = []
     for i, s in enumerate(rest[:60], 1):
         meta = s.get('src') or ''
@@ -690,8 +691,9 @@ def build_topup_prompt(need, issue, pool, today_cn):
         today_cn, need, need, pool_text, used_text or "（无）", need)
 
 
-def topup_issue(issue, pool, today_cn):
+def topup_issue(issue, pool, today_cn, banned_urls=None):
     """生成篇数不足 10 时，用来源池定向补写。补写失败只记日志，不影响主流程。"""
+    banned = set(banned_urls or [])
     for round_no in (1, 2):
         total = len(issue.get("cat1", [])) + len(issue.get("cat2", []))
         need = TARGET_TOTAL - total
@@ -699,7 +701,7 @@ def topup_issue(issue, pool, today_cn):
             return
         log("当前仅 %d 篇（目标 %d），发起第 %d 轮定向补写（需 %d 篇）" % (total, TARGET_TOTAL, round_no, need))
         try:
-            generated, _ = call_gemini(build_topup_prompt(need, issue, pool, today_cn))
+            generated, _ = call_gemini(build_topup_prompt(need, issue, pool, today_cn, banned))
             result = parse_generation(generated)
         except Exception as e:
             log("补写第 %d 轮调用失败，放弃补写：%s" % (round_no, str(e)[:150]))
@@ -726,7 +728,7 @@ def topup_issue(issue, pool, today_cn):
                     return s.get('src_url', '')
             return ''
 
-        used_urls = set(a.get("u", "") for cat in ("cat1", "cat2") for a in issue.get(cat, []))
+        used_urls = set(a.get("u", "") for cat in ("cat1", "cat2") for a in issue.get(cat, [])) | banned
         used_titles = set(a.get("t", "") for cat in ("cat1", "cat2") for a in issue.get(cat, []))
         added = 0
         for art in tmp["cat1"]:
@@ -754,6 +756,76 @@ def topup_issue(issue, pool, today_cn):
         if added == 0:
             return
     log("补写结束：当前共 %d 篇" % (len(issue["cat1"]) + len(issue["cat2"])))
+
+
+# ---------------------------------------------------------------- 链接可达性验证
+VERIFY_TIMEOUT = 12
+# 这些状态码说明服务器活着但拒绝爬虫（反爬/风控），浏览器通常仍可访问，视为可用
+BOT_BLOCK_CODES = {401, 403, 405, 406, 429, 999}
+
+
+def check_url_alive(u):
+    """实际请求一次链接，判断文章页是否可访问。GET 只读 2KB，超时 12 秒。"""
+    if not u or not u.startswith("http"):
+        return False
+    uas = [
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1",
+    ]
+    for ua in uas:
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": ua, "Accept": "text/html,application/xhtml+xml"})
+            with urllib.request.urlopen(req, timeout=VERIFY_TIMEOUT) as r:
+                if 200 <= r.getcode() < 400:
+                    r.read(2048)  # 确认真的能读到内容
+                    return True
+                return False
+        except urllib.error.HTTPError as e:
+            if e.code in BOT_BLOCK_CODES:
+                return True
+            if e.code in (404, 410):
+                return False
+            continue  # 其他错误换 UA 再试一次
+        except Exception:
+            continue  # 超时/连接失败换 UA 再试一次
+    return False
+
+
+def verify_issue_links(issue, pool):
+    """逐篇验证链接可直接打开。失效的先尝试换来源池同名直链，仍不行就丢弃。
+    返回 (丢弃篇数, 失效 URL 集合)。"""
+    dead = set()
+    dropped = 0
+    for cat in ("cat1", "cat2"):
+        keep = []
+        for a in issue.get(cat, []):
+            u = a.get("u", "")
+            t = a.get("t", "")
+            if check_url_alive(u):
+                keep.append(a)
+                continue
+            dead.add(u)
+            # 尝试：来源池里同一条目的原始直链（src_url）
+            alt = ""
+            for s in pool:
+                st = s.get('title', '')
+                src = s.get('src_url', '')
+                if st and src and src != u and (st in t or t in st):
+                    alt = src
+                    break
+            if alt and check_url_alive(alt):
+                log("  链接失效，已换成原始直链：%s" % t[:28])
+                a["u"] = alt
+                keep.append(a)
+                continue
+            dropped += 1
+            log("  丢弃打不开的文章：%s | %s" % (t[:28], u[:60]))
+        issue[cat] = keep
+    if dropped:
+        log("链接验证：丢弃 %d 篇打不开的文章，待补写" % dropped)
+    else:
+        log("链接验证：全部 %d 篇可直接访问" % (len(issue["cat1"]) + len(issue["cat2"])))
+    return dropped, dead
 
 
 # ---------------------------------------------------------------- 企业微信推送
@@ -875,8 +947,18 @@ def main():
             art["u"] = resolve_gnews_to_original(art.get("u", ""), art.get("t", ""), find_src_url(art.get("t", "")))
     validate_issue(issue)
 
-    # 篇数不足 10：定向补写（失败不影响已有内容）
-    topup_issue(issue, pool, today_cn)
+    # 链接可达性验证 + 补写循环：保证入库的每篇都能直接点开
+    # 第1遍：验证主生成文章（失效换直链或丢弃）→ 补写缺口；
+    # 第2遍：验证补写来的文章（可能再丢几篇）→ 再补一轮。
+    dead_urls = set()
+    for pass_no in (1, 2):
+        dropped, dead = verify_issue_links(issue, pool)
+        dead_urls |= dead
+        topup_issue(issue, pool, today_cn, dead_urls)
+        total = len(issue["cat1"]) + len(issue["cat2"])
+        log("验证-补写第 %d 遍后：当前 %d 篇，本轮丢弃 %d 篇" % (pass_no, total, dropped))
+        if total >= TARGET_TOTAL and dropped == 0:
+            break
     validate_issue(issue)
 
     # 合并：同日期期次直接覆盖（避免同日多次运行堆叠重复期次），否则插到最前
