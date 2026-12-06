@@ -566,10 +566,25 @@ def main():
     prompt = build_prompt(archive, today_cn, pool)
     log("prompt 长度 %d 字" % len(prompt))
 
-    generated, sources = call_gemini(prompt)
-    result = parse_generation(generated)
+    issue = None
+    for attempt in range(1, 4):
+        generated, sources = call_gemini(prompt)
+        log("第 %d 次生成，原始输出前 300 字：%s" % (attempt, generated[:300].replace("\n", " ")))
+        try:
+            result = parse_generation(generated)
+        except Exception as e:
+            log("第 %d 次解析失败：%s" % (attempt, e))
+            continue
+        cand = result["issue"]
+        total = len(cand.get("cat1", [])) + len(cand.get("cat2", []))
+        if total < 3:
+            log("第 %d 次生成仅 %d 篇（不足3），重试" % (attempt, total))
+            continue
+        issue = cand
+        break
+    if issue is None:
+        raise RuntimeError("连续 3 次生成均无效（空或不可解析），终止以保护数据")
 
-    issue = result["issue"]
     issue["date"] = issue.get("date", today_cn)
     if not issue["date"].startswith("%d年%d月%d日" % (now.year, now.month, now.day)):
         issue["date"] = today_cn
