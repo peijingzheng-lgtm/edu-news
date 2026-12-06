@@ -140,7 +140,7 @@ def build_prompt(archive, today_cn):
 
     return """你是「教育拾光 · 教研助手」的每日资讯编辑。今天是 %s。请联网检索真实的 education 资讯，生成今天的一期内容。
 
-【联网检索要求】使用你的 Google 搜索能力检索真实存在的文章，优先中文来源。不得编造标题、链接或事实。每篇必须给出真实可访问的 URL（优先 mp.weixin.qq.com 公众号原文、教育部门/高校官网、知网万方题录页、主流教育媒体）。若某条找不到真实链接，换一条能找到的，绝不编造。
+【联网检索要求·最高优先级】你必须先用 Google 搜索工具检索真实存在的文章，然后严格依据搜索结果撰写，不得凭记忆或想象生成。铁律：每篇文章的 u 字段只能填写你在本次搜索结果里实际看到的 URL，禁止拼接、猜测或用旧闻 URL 冒充。若某方向搜不到合适文章，就少写几篇或换方向，绝不编造标题、链接或事实。优先中文来源（mp.weixin.qq.com 公众号原文、教育部门/高校官网、知网万方题录页、主流教育媒体）。文章日期优先近 3 个月内的新内容。
 
 【数量与分类】共 10 篇，两类各 5 篇：
 - 第一类 教育实践前沿（5篇）：K12课堂改革、PBL/跨学科/研学、AI+教育/数字化、五育并举/德育创新；其中至少 2 篇是教育论坛/会议/讲座/专家发言类（要点明谁主办、核心观点）。
@@ -181,8 +181,35 @@ questions 里只需给出当天有新文章的主题（会覆盖同名旧主题�
 
 
 # ---------------------------------------------------------------- Gemini 调用
+def _extract_sources(candidate):
+    """从 groundingMetadata 提取 Gemini 实际检索到的真实网页来源。"""
+    sources = []
+    gm = candidate.get("groundingMetadata", {}) or {}
+    chunks = gm.get("groundingChunks", []) or []
+    for ch in chunks:
+        web = ch.get("web", {}) or {}
+        uri = web.get("uri", "")
+        title = web.get("title", "")
+        if uri and uri.startswith("http"):
+            sources.append({"uri": uri, "title": title})
+    # 有些响应结构把来源放在 groundingAttributions / webSearchQueries 之外的检索条目
+    if not sources:
+        for sup in gm.get("supportingSources", []) or []:
+            uri = sup.get("uri", "")
+            if uri and uri.startswith("http"):
+                sources.append({"uri": uri, "title": sup.get("title", "")})
+    # 去重（按 uri）
+    seen = set()
+    uniq = []
+    for s in sources:
+        if s["uri"] not in seen:
+            seen.add(s["uri"])
+            uniq.append(s)
+    return uniq
+
+
 def _gemini_try(model, key_header_mode, use_search, prompt):
-    """一次尝试：指定模型 + key 传递方式 + 是否联网搜索。返回文本或抛异常。"""
+    """一次尝试：指定模型 + key 传递方式 + 是否联网搜索。返回 (文本, 真实来源列表) 或抛异常。"""
     url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model
     if key_header_mode == "x-goog-api-key":
         headers = {"x-goog-api-key": GEMINI_KEY}
@@ -201,15 +228,18 @@ def _gemini_try(model, key_header_mode, use_search, prompt):
     candidates = obj.get("candidates", [])
     if not candidates:
         raise RuntimeError("无 candidates：%s" % text[:300])
-    parts = candidates[0].get("content", {}).get("parts", [])
+    cand = candidates[0]
+    parts = cand.get("content", {}).get("parts", [])
     out = "".join(p.get("text", "") for p in parts if "text" in p)
     if not out:
         raise RuntimeError("空输出：%s" % text[:300])
-    return out
+    sources = _extract_sources(cand) if use_search else []
+    log("  本次响应携带真实搜索来源 %d 条" % len(sources))
+    return out, sources
 
 
 def call_gemini(prompt):
-    """依次尝试各种组合，返回生成文本；全部失败则抛异常。"""
+    """依次尝试各种组合，返回 (生成文本, 真实来源列表)；全部失败则抛异常。"""
     attempts = []
     # 优先：x-goog-api-key + 联网搜索，逐模型尝试
     for m in MODELS:
@@ -225,9 +255,12 @@ def call_gemini(prompt):
         tag = "%s / %s / search=%s" % (model, kh, search)
         try:
             log("调用 Gemini：%s ..." % tag)
-            out = _gemini_try(model, kh, search, prompt)
-            log("调用成功：%s（输出 %d 字）" % (tag, len(out)))
-            return out
+            out, sources = _gemini_try(model, kh, search, prompt)
+            log("调用成功：%s（输出 %d 字，真实来源 %d）" % (tag, len(out), len(sources)))
+            # 只有带真实来源的结果才接受；否则继续尝试联网版本，避免幻觉链接入库
+            if search and not sources:
+                raise RuntimeError("联网搜索响应无 grounding 来源，换重试")
+            return out, sources
         except Exception as e:
             last_err = e
             log("失败：%s -> %s" % (tag, str(e)[:200]))
@@ -264,6 +297,51 @@ def validate_issue(issue):
                     raise ValueError("文章缺少字段 %s：%s" % (k, a.get("t", "?")))
             if not isinstance(a.get("th", []), list):
                 raise ValueError("th 必须是数组：%s" % a.get("t"))
+
+
+# ---------------------------------------------------------------- 链接真实性修正
+def fix_links_with_sources(issue, sources):
+    """用 Gemini 检索到的真实来源 URL 修正文章链接，杜绝编造的 URL。"""
+    if not sources:
+        log("警告：无真实来源，链接保持原样（可能为幻觉）")
+        return 0
+    from urllib.parse import urlparse
+
+    def domain(url):
+        try:
+            return urlparse(url).netloc.replace("www.", "")
+        except Exception:
+            return ""
+
+    fixed = 0
+    for cat in ("cat1", "cat2"):
+        for art in issue.get(cat, []):
+            title = art.get("t", "")
+            old = art.get("u", "")
+            # 从真实来源里找一个与标题最相关的：优先标题词有交集，其次域名匹配
+            best = None
+            best_score = 0
+            title_chars = set(c for c in title if "\u4e00" <= c <= "\u9fff")
+            for s in sources:
+                score = 0
+                stitle = s.get("title", "") or ""
+                # 中文字符交集
+                inter = len(title_chars & set(c for c in stitle if "\u4e00" <= c <= "\u9fff"))
+                score += inter
+                # 来源标注里的域名/媒体名与来源域名匹配
+                if domain(old) and domain(old) == domain(s["uri"]):
+                    score += 3
+                if score > best_score:
+                    best_score = score
+                    best = s
+            if best and best_score >= 2:
+                if best["uri"] != old:
+                    log("  修正链接 [%s] %s -> %s" % (title[:20], domain(old), domain(best["uri"])))
+                    art["u"] = best["uri"]
+                    fixed += 1
+    log("链接修正完成：%d/%d 篇替换为真实来源" % (
+        fixed, len(issue.get("cat1", [])) + len(issue.get("cat2", []))))
+    return fixed
 
 
 # ---------------------------------------------------------------- 企业微信推送
@@ -344,7 +422,7 @@ def main():
     prompt = build_prompt(archive, today_cn)
     log("prompt 长度 %d 字" % len(prompt))
 
-    generated = call_gemini(prompt)
+    generated, sources = call_gemini(prompt)
     result = parse_generation(generated)
 
     issue = result["issue"]
@@ -352,6 +430,8 @@ def main():
     if not issue["date"].startswith("%d年%d月%d日" % (now.year, now.month, now.day)):
         issue["date"] = today_cn
     issue["label"] = label
+    # 用真实搜索来源替换 Gemini 可能编造的链接
+    fix_links_with_sources(issue, sources)
     validate_issue(issue)
 
     # 合并：新期次插到最前，历史全保留
