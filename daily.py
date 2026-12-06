@@ -74,7 +74,44 @@ def http_get_text(url, timeout=15):
         return resp.read().decode("utf-8", "replace")
 
 
-# ---------------------------------------------------------------- 真实搜索（Bing/DuckDuckGo，无需 key，不受 Gemini 搜索配额限制）
+# ---------------------------------------------------------------- 真实搜索（Google News RSS 为主 + Bing/DDG 补充，全部无需 key）
+def google_news_rss(query, when='7d', n=12):
+    """Google News RSS 新闻流：真实、新鲜（可限定最近N天）、结构稳定。链接为跳转链接，浏览器打开自动转到原文。"""
+    try:
+        q = query + (' when:' + when if when else '')
+        url = ('https://news.google.com/rss/search?q=%s&hl=zh-CN&gl=CN&ceid=CN:zh-Hans'
+               % urllib.parse.quote(q))
+        xml = http_get_text(url, timeout=15)
+        out = []
+
+        def grab(block, tag):
+            mm = re.search(r'<%s>(.*?)</%s>' % (tag, tag), block, re.S)
+            return mm.group(1).strip() if mm else ''
+
+        for m in re.finditer(r'<item>(.*?)</item>', xml, re.S):
+            item = m.group(1)
+            title = grab(item, 'title')
+            link = grab(item, 'link')
+            pub = grab(item, 'pubDate')
+            src = ''
+            sm = re.search(r'<source[^>]*>(.*?)</source>', item, re.S)
+            if sm:
+                src = re.sub(r'<[^>]+>', '', sm.group(1)).strip()
+            if title and link.startswith('http'):
+                title = title.split(' - ')[0].strip()  # Google News 标题常带“ - 来源”后缀
+                d = ''
+                dm = re.search(r'(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})', pub)
+                if dm:
+                    MON = {'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
+                           'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12}
+                    d = '%s年%s月%s日' % (dm.group(3), MON.get(dm.group(2), '?'), dm.group(1))
+                out.append({'uri': link, 'title': title, 'src': src, 'pub': d})
+        return out[:n]
+    except Exception as e:
+        log('GNRSS 失败 [%s]: %s' % (query[:16], str(e)[:100]))
+        return []
+
+
 def is_junk_url(url):
     """过滤首页/门户/百科/词典/问答/学校概况页等非资讯页。"""
     try:
@@ -150,35 +187,33 @@ def ddg_search(query, n=8):
 
 
 def fetch_real_sources():
-    """按内容需求执行多组真实搜索，汇总去重形成来源池。"""
+    """按内容需求执行多组真实搜索（Google News RSS 优先，Bing/DDG 补充），汇总去重形成来源池。"""
     queries = [
-        "教育论坛 研讨会 专家演讲 学校 新闻",
-        "中小学 项目化学习 跨学科 案例 报道",
-        "中小学 人工智能 教育 课堂 应用 新闻",
-        "学校 德育 五育并举 研学 新闻",
-        "红领巾邮局 少年邮局 邮文化 学校 教育",
-        "馆校合作 博物馆 课程 中小学 新闻",
+        "教育论坛 研讨会 专家演讲 学校",
+        "中小学 项目化学习 跨学科 案例",
+        "中小学 人工智能 教育 课堂 应用",
+        "学校 德育 五育并举 研学",
+        "红领巾邮局 少年邮局 邮文化 学校",
+        "馆校合作 博物馆 课程 中小学",
         "儿童友好社区 课程 儿童参与 教育",
-        "家校社协同育人 共同体 学校 新闻",
+        "家校社协同育人 共同体 学校",
         "在地文化 乡土课程 学校 课程开发",
-        "全学科阅读 书香校园 整本书阅读 学校 公众号",
+        "全学科阅读 书香校园 整本书阅读 学校",
     ]
     pool = {}
-    engines_ok = 0
+    hits = 0
     for q in queries:
-        results = bing_search(q)
-        engine = "Bing"
-        if not results:
-            results = ddg_search(q)
-            engine = "DDG"
+        results = google_news_rss(q)
+        if len(results) < 4:
+            results = results + bing_search(q)
         if results:
-            engines_ok += 1
+            hits += 1
             for r in results:
-                if (r["uri"] not in pool and not is_junk_url(r["uri"])
-                        and is_probably_edu(r.get("title", ""))):
-                    pool[r["uri"]] = r
+                if (r['uri'] not in pool and not is_junk_url(r['uri'])
+                        and is_probably_edu(r.get('title', ''))):
+                    pool[r['uri']] = r
         time.sleep(1)  # 礼貌间隔，防限流
-    log("真实搜索完成：%d/%d 组查询命中，过滤垃圾后来源池 %d 条" % (engines_ok, len(queries), len(pool)))
+    log("真实搜索完成：%d/%d 组查询命中，过滤后来源池 %d 条" % (hits, len(queries), len(pool)))
     return list(pool.values())
 
 
@@ -262,7 +297,10 @@ def build_prompt(archive, today_cn, pool):
     # 真实来源池文本（最多 60 条，避免 prompt 过长）
     pool_lines = []
     for i, s in enumerate(pool[:60], 1):
-        pool_lines.append("%d. %s | %s" % (i, s.get("title", "")[:60], s["uri"]))
+        meta = s.get('src') or ''
+        if s.get('pub'):
+            meta += (' ' if meta else '') + s['pub']
+        pool_lines.append('%d. %s [%s] | %s' % (i, s.get('title', '')[:60], meta or '来源未知', s['uri']))
     pool_text = "\n".join(pool_lines) if pool_lines else "（搜索失败，无来源池）"
 
     return """你是「教育拾光 · 教研助手」的每日资讯编辑。今天是 %s。请从下方【真实检索结果池】中挑选文章，生成今天的一期内容。
