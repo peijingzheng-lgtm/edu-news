@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教育拾光 · 教研助手</title>
+<style>
+  :root{
+    --green:#0f6f56; --green-deep:#083428; --green-ink:#0b5e48;
+    --gold:#b8892d; --gold-soft:#e9cd8d; --seal:#bf4a3a;
+    --paper:#f5f1e6; --card:#fffdf7;
+    --ink:#27312b; --muted:#828c85;
+    --border:#e7e2d3; --border-soft:#efebe0;
+    --shadow:0 1px 2px rgba(30,42,36,.04),0 6px 22px rgba(30,42,36,.07);
+    --shadow-lift:0 4px 10px rgba(30,42,36,.08),0 16px 40px rgba(30,42,36,.12);
+    --serif:"Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+    --sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  ::selection{background:rgba(184,137,45,.28);}
+  ::-webkit-scrollbar{width:9px;height:9px;}
+  ::-webkit-scrollbar-thumb{background:#cfc9b6;border-radius:5px;border:2px solid var(--paper);}
+  ::-webkit-scrollbar-track{background:transparent;}
+  body{font-family:var(--sans);color:var(--ink);line-height:1.8;font-size:15px;min-height:100vh;
+    background:
+      radial-gradient(1100px 480px at 88% -120px,rgba(15,111,86,.09),transparent 62%),
+      radial-gradient(900px 420px at -8% 8%,rgba(184,137,45,.06),transparent 60%),
+      linear-gradient(180deg,#f8f4ec 0%,#f1ecdd 100%);}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");}
+  .wrap{max-width:840px;margin:0 auto;padding:0 18px 76px;}
+
+  /* ---- 头部 ---- */
+  header{position:relative;overflow:hidden;margin:24px 0 28px;border-radius:22px;
+    background:linear-gradient(160deg,#0a4334 0%,#0d5c48 48%,#11755b 100%);
+    color:#fff;padding:50px 40px 44px;box-shadow:var(--shadow-lift);}
+  header::before{content:"";position:absolute;inset:0;opacity:.2;
+    background:radial-gradient(620px 240px at 90% 0%,rgba(233,205,141,.4),transparent 62%),
+               radial-gradient(480px 300px at 0% 100%,rgba(233,205,141,.22),transparent 60%),
+               radial-gradient(320px 220px at 55% 112%,rgba(255,255,255,.16),transparent 65%);}
+  header::after{content:"";position:absolute;left:40px;right:40px;bottom:30px;height:1px;
+    background:linear-gradient(90deg,rgba(233,205,141,.55),rgba(255,255,255,.25) 40%,rgba(255,255,255,.04));}
+  header .watermark{position:absolute;right:10px;top:-46px;font-family:var(--serif);font-weight:700;
+    font-size:210px;line-height:1;color:rgba(255,255,255,.05);user-select:none;pointer-events:none;}
+  header .kicker{position:relative;display:flex;align-items:center;gap:14px;font-size:11.5px;
+    letter-spacing:.4em;opacity:.9;margin-bottom:16px;color:var(--gold-soft);}
+  header .kicker::before,header .kicker::after{content:"";height:1px;width:30px;background:currentColor;opacity:.5;}
+  header .kicker .seal{flex-shrink:0;width:30px;height:30px;display:inline-flex;align-items:center;
+    justify-content:center;border-radius:7px;transform:rotate(6deg);letter-spacing:0;opacity:1;
+    background:linear-gradient(135deg,#c85646,#a83c2e);color:#fff;font-family:var(--serif);
+    font-size:11.5px;font-weight:700;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 2px 8px rgba(0,0,0,.25);}
+  header h1{position:relative;font-family:var(--serif);font-weight:700;font-size:33px;letter-spacing:.06em;
+    text-shadow:0 2px 14px rgba(0,0,0,.18);}
+  header h1 em{font-style:normal;color:#ecc57c;}
+  header p{position:relative;font-size:13.5px;opacity:.88;margin-top:12px;letter-spacing:.06em;}
+
+  /* ---- 日历 ---- */
+  .cal{background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:16px 18px 14px;margin-bottom:26px;box-shadow:var(--shadow);}
+  .cal-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .cal-bar .cal-title{font-family:var(--serif);font-size:15px;font-weight:700;color:var(--green-ink);
+    display:flex;align-items:center;gap:8px;margin-right:2px;}
+  .cal-bar .cal-title::before{content:"";width:7px;height:7px;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 0 3px rgba(184,137,45,.18);}
+  .cal-bar select{appearance:none;-webkit-appearance:none;font-size:14px;font-family:var(--sans);
+    padding:7px 30px 7px 14px;border:1px solid var(--border);border-radius:10px;
+    background:var(--card) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237a8580' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+    color:var(--ink);cursor:pointer;transition:border-color .15s;}
+  .cal-bar select:hover{border-color:var(--green);}
+  .cal-bar select:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(15,111,86,.14);}
+  .cal-bar .ym{font-size:14px;color:var(--muted);}
+  .search-input{flex:1;min-width:150px;font-size:13.5px;font-family:var(--sans);padding:7px 14px;
+    border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--ink);}
+  .search-input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(15,111,86,.14);}
+  .search-input::placeholder{color:var(--muted);}
+  .filter-btn{margin-left:auto;border:1px solid var(--border);background:var(--card);color:var(--muted);
+    font-size:13px;font-family:var(--sans);padding:6px 14px;border-radius:999px;cursor:pointer;
+    white-space:nowrap;transition:all .18s;}
+  .filter-btn:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-1px);}
+  .filter-btn.on{background:linear-gradient(135deg,#c99a3d,var(--gold));border-color:var(--gold);color:#fff;
+    box-shadow:0 3px 12px rgba(184,137,45,.32);}
+  .dates{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 6px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+  .dates::-webkit-scrollbar{height:4px;}
+  .dates::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .dates .dchip{border:1px solid var(--border);background:var(--card);color:var(--ink);
+    font-size:13px;font-family:var(--sans);padding:7px 17px;border-radius:999px;cursor:pointer;
+    white-space:nowrap;flex-shrink:0;transition:all .18s;}
+  .dates .dchip small{color:var(--muted);margin-left:5px;font-size:11.5px;}
+  .dates .dchip:hover{border-color:var(--green);color:var(--green-ink);transform:translateY(-1px);}
+  .dates .dchip.on{background:linear-gradient(140deg,var(--green-ink),var(--green) 75%,#158466);
+    border-color:var(--green);color:#fff;box-shadow:0 4px 12px rgba(15,111,86,.32);}
+  .dates .dchip.on small{color:rgba(255,255,255,.82);}
+  .cal-empty{color:var(--muted);font-size:13px;padding:6px 2px;}
+
+  /* ---- 期次卡片 ---- */
+  .issue{position:relative;background:var(--card);border:1px solid var(--border);border-radius:20px;
+    padding:32px 32px 28px;box-shadow:var(--shadow);overflow:hidden;}
+  .issue::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,var(--gold),var(--green) 32%,var(--green) 68%,var(--gold));opacity:.8;}
+  .issue-date{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:16px;
+    border-bottom:1px solid var(--border-soft);}
+  .issue-date .label{background:linear-gradient(140deg,var(--green-ink),var(--green) 80%);
+    color:#fff;font-size:12.5px;padding:5px 16px;border-radius:999px;white-space:nowrap;letter-spacing:.08em;}
+  .issue-date .date{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--green-deep);letter-spacing:.04em;}
+  .lead,.trend{position:relative;background:linear-gradient(135deg,rgba(15,111,86,.08),rgba(15,111,86,.03));
+    border-left:3px solid var(--green);padding:14px 18px 14px 20px;border-radius:0 12px 12px 0;
+    font-size:14px;margin:14px 0;color:#3c4a44;}
+  .lead::before,.trend::before{font-family:var(--serif);font-weight:700;color:var(--green-ink);
+    display:block;font-size:12px;letter-spacing:.3em;margin-bottom:6px;opacity:.9;}
+  .lead::before{content:"今 日 看 点";}
+  .trend::before{content:"趋 势 小 结";}
+  .trend{margin-top:22px;background:linear-gradient(135deg,rgba(184,137,45,.1),rgba(184,137,45,.03));
+    border-left-color:var(--gold);}
+  .trend::before{color:var(--gold);}
+
+  h2.sec{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--green-deep);
+    margin:30px 0 6px;display:flex;align-items:center;gap:10px;letter-spacing:.04em;}
+  h2.sec .bar{width:4px;height:19px;background:linear-gradient(var(--gold),var(--green));
+    border-radius:2px;display:inline-block;}
+  h2.sec .count{font-family:var(--sans);font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0;}
+
+  .item{position:relative;padding:19px 2px 17px;border-bottom:1px dashed var(--border);transition:background .18s;}
+  .item:last-child{border-bottom:none;}
+  .item:hover{background:linear-gradient(90deg,rgba(15,111,86,.04),transparent 70%);}
+  .item .idx{position:absolute;left:-6px;top:21px;width:24px;height:24px;border-radius:7px;
+    border:1px solid rgba(15,111,86,.22);background:rgba(15,111,86,.07);color:var(--green-ink);
+    font-family:var(--serif);font-size:12px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;}
+  .item .body{padding-left:28px;}
+  .item .t{font-weight:700;font-size:15px;line-height:1.65;color:var(--ink);transition:color .18s;}
+  .item .s{font-size:12px;color:var(--muted);margin:5px 0 7px;display:flex;align-items:center;gap:6px;}
+  .item .s::before{content:"";width:12px;height:1px;background:var(--gold);display:inline-block;}
+  .item .a{font-size:13.5px;color:#46534d;}
+  .item .u{display:inline-flex;align-items:center;gap:4px;margin-top:10px;font-size:12.5px;
+    color:var(--green-ink);background:rgba(15,111,86,.07);border:1px solid rgba(15,111,86,.2);
+    border-radius:999px;padding:3px 15px;text-decoration:none;transition:all .18s;}
+  .item .u::after{content:"↗";font-size:11px;transition:transform .18s;}
+  .item .u:hover{background:var(--green);border-color:var(--green);color:#fff;
+    box-shadow:0 3px 12px rgba(15,111,86,.28);transform:translateY(-1px);}
+  .item .u:hover::after{transform:translate(1px,-1px);}
+  .item:hover .t{color:var(--green-deep);}
+
+  .item .head{display:flex;align-items:flex-start;gap:8px;}
+  .item .head .t{flex:1;}
+  .star-btn{flex-shrink:0;border:none;background:none;cursor:pointer;font-size:17px;
+    color:#d8d0bb;line-height:1.6;padding:0 2px;font-family:inherit;transition:transform .15s,color .15s;}
+  .star-btn:hover{transform:scale(1.25);color:var(--gold);}
+  .star-btn.on{color:var(--gold);text-shadow:0 1px 4px rgba(184,137,45,.35);}
+  .star-empty{font-size:13px;color:var(--muted);padding:10px 2px 4px 28px;}
+  footer{text-align:center;font-size:12px;color:var(--muted);padding:38px 20px 0;line-height:2;letter-spacing:.05em;}
+  footer .rule{width:64px;height:2px;border-radius:2px;margin:0 auto 14px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+
+  /* ---- 卷首语 ---- */
+  .preface{position:relative;margin:0 0 28px;padding:28px 34px 26px 38px;
+    background:var(--card);border:1px solid rgba(184,137,45,.3);border-radius:18px;box-shadow:var(--shadow);}
+  .preface::before{content:"";position:absolute;left:0;top:24px;bottom:24px;width:3px;
+    background:linear-gradient(var(--gold),rgba(184,137,45,.12));border-radius:2px;}
+  .preface::after{content:"";position:absolute;right:14px;top:14px;width:34px;height:34px;opacity:.45;
+    background:linear-gradient(var(--gold),var(--gold)) top/34px 1px no-repeat,
+               linear-gradient(var(--gold),var(--gold)) top/1px 34px no-repeat;}
+  .preface .mark{font-family:var(--serif);font-size:40px;color:var(--gold);opacity:.4;
+    line-height:1;display:block;margin-bottom:6px;}
+  .preface p{font-family:var(--serif);font-size:15.5px;color:#544d3d;letter-spacing:.08em;
+    line-height:2.1;text-align:justify;}
+  .preface .sig{margin-top:14px;text-align:right;font-family:var(--serif);font-size:12.5px;
+    color:var(--muted);letter-spacing:.2em;}
+
+  /* ---- 视图标签 ---- */
+  .tabs{display:flex;gap:12px;margin:0 0 24px;}
+  .tabs button{flex:1;border:1px solid var(--border);background:var(--card);color:var(--muted);
+    font-size:15px;font-family:var(--serif);font-weight:700;letter-spacing:.14em;
+    padding:13px 0;border-radius:16px;cursor:pointer;transition:all .18s;box-shadow:var(--shadow);}
+  .tabs button:hover{border-color:rgba(15,111,86,.45);color:var(--green-ink);transform:translateY(-1px);}
+  .tabs button.on{background:linear-gradient(140deg,var(--green-ink),var(--green) 70%,#158466);
+    border-color:var(--green);color:#fff;box-shadow:var(--shadow-lift);transform:none;}
+
+  /* ---- 教研串联 ---- */
+  .lab-intro{position:relative;background:linear-gradient(135deg,rgba(15,111,86,.08),rgba(15,111,86,.03));
+    border-left:3px solid var(--green);padding:15px 19px;border-radius:0 12px 12px 0;
+    font-size:13.5px;color:#3c4a44;margin-bottom:22px;}
+  .lab-intro b{color:var(--green-deep);}
+  .lab-sec{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--green-deep);
+    margin:28px 0 12px;display:flex;align-items:center;gap:10px;letter-spacing:.04em;}
+  .lab-sec .bar{width:4px;height:19px;background:linear-gradient(var(--gold),var(--green));
+    border-radius:2px;display:inline-block;}
+  .lab-sec .count{font-family:var(--sans);font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0;}
+  .theme-card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+    margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden;transition:box-shadow .18s,border-color .18s;}
+  .theme-card:hover{border-color:rgba(15,111,86,.3);}
+  .theme-card.open{border-color:rgba(184,137,45,.4);box-shadow:var(--shadow-lift);}
+  .theme-head{display:flex;align-items:center;gap:10px;padding:16px 20px;cursor:pointer;user-select:none;}
+  .theme-head:hover{background:rgba(15,111,86,.03);}
+  .theme-head .tt{flex:1;font-weight:700;font-size:15px;color:var(--ink);}
+  .theme-card.open .theme-head .tt{color:var(--green-deep);}
+  .theme-head .badge{background:rgba(15,111,86,.09);color:var(--green-ink);font-size:12px;
+    padding:3px 12px;border-radius:999px;white-space:nowrap;}
+  .theme-head .badge.alt{background:rgba(184,137,45,.12);color:var(--gold);}
+  .theme-head .arrow{color:var(--muted);font-size:12px;transition:transform .2s;}
+  .theme-card.open .theme-head .arrow{transform:rotate(90deg);color:var(--gold);}
+  .theme-body{display:none;padding:0 20px 18px;border-top:1px dashed var(--border);}
+  .theme-card.open .theme-body{display:block;}
+  .theme-sum{font-size:13px;color:#46534d;background:var(--paper);border-radius:10px;
+    padding:10px 14px;margin:14px 0 6px;}
+  .mini-item{padding:10px 2px;border-bottom:1px dashed var(--border-soft);font-size:13px;}
+  .mini-item:last-child{border-bottom:none;}
+  .mini-item .mt{font-weight:700;color:var(--ink);}
+  .mini-item .ms{font-size:11.5px;color:var(--muted);margin-left:8px;}
+  .mini-item a{color:var(--green-ink);text-decoration:none;font-size:12px;margin-left:8px;}
+  .mini-item a:hover{text-decoration:underline;}
+  .ask-btn{margin-top:10px;border:1px solid var(--gold);background:none;color:var(--gold);
+    font-size:12.5px;font-family:var(--sans);padding:5px 16px;border-radius:999px;cursor:pointer;transition:all .18s;}
+  .ask-btn:hover{background:var(--gold);color:#fff;box-shadow:0 3px 10px rgba(184,137,45,.3);}
+  .rp-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--gold);
+    border-radius:12px;padding:14px 18px;margin-bottom:12px;box-shadow:var(--shadow);}
+  .rp-card .rt{font-weight:700;font-size:14px;color:var(--green-deep);}
+  .rp-card .rw{font-size:13px;color:#46534d;margin:6px 0 4px;}
+  .rp-card .ra{font-size:12px;color:var(--muted);}
+  .ask-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:20px 22px;box-shadow:var(--shadow-lift);margin-bottom:26px;}
+  .ask-panel .at{font-family:var(--serif);font-size:15px;font-weight:700;color:var(--green-deep);
+    padding-bottom:12px;border-bottom:1px solid var(--border-soft);margin-bottom:12px;}
+  .ask-panel .q{position:relative;font-size:14px;color:#3c4a44;background:var(--paper);
+    border-radius:10px;padding:10px 14px 10px 38px;margin-bottom:8px;}
+  .ask-panel .q::before{content:"问";position:absolute;left:12px;top:11px;width:18px;height:18px;
+    background:var(--green);color:#fff;font-size:11px;border-radius:5px;
+    display:flex;align-items:center;justify-content:center;}
+  .ask-panel textarea{width:100%;min-height:96px;font-family:var(--sans);font-size:13.5px;
+    color:var(--ink);background:var(--paper);border:1px solid var(--border);border-radius:10px;
+    padding:12px 14px;resize:vertical;line-height:1.7;}
+  .ask-panel textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(15,111,86,.14);}
+  .ask-actions{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;}
+  .btn-main{border:none;background:linear-gradient(140deg,var(--green-ink),var(--green) 80%);color:#fff;
+    font-size:13px;font-family:var(--sans);padding:8px 22px;border-radius:999px;cursor:pointer;transition:all .18s;}
+  .btn-main:hover{box-shadow:0 4px 12px rgba(15,111,86,.3);transform:translateY(-1px);}
+  .btn-ghost{border:1px solid var(--border);background:var(--card);color:var(--muted);
+    font-size:13px;font-family:var(--sans);padding:8px 18px;border-radius:999px;cursor:pointer;transition:all .18s;}
+  .btn-ghost:hover{border-color:var(--green);color:var(--green-ink);}
+  .note-item{font-size:13px;color:#46534d;background:var(--paper);border-left:2px solid rgba(184,137,45,.4);
+    border-radius:10px;padding:10px 14px;margin-bottom:8px;}
+  .note-item .nt{font-size:11.5px;color:var(--muted);margin-bottom:4px;display:flex;gap:8px;align-items:center;}
+  .note-item .nt b{color:var(--green-ink);font-size:12px;}
+  .note-item .nt button{margin-left:auto;border:none;background:none;color:var(--muted);
+    font-size:12px;cursor:pointer;}
+  .note-item .nt button:hover{color:var(--gold);}
+  .ai-out{font-size:13.5px;color:#3c4a44;white-space:pre-wrap;background:var(--paper);
+    border-radius:10px;padding:14px;max-height:420px;overflow:auto;line-height:1.8;}
+
+  /* ---- 入场动效 ---- */
+  @keyframes rise{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+  header{animation:rise .5s ease both;}
+  .preface{animation:rise .5s .06s ease both;}
+  .cal{animation:rise .5s .1s ease both;}
+  .issue{animation:rise .5s .14s ease both;}
+  .tabs{animation:rise .5s ease both;}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+
+  @media (max-width:600px){
+    header{padding:40px 26px 42px;border-radius:18px;}
+    header h1{font-size:26px;}
+    header .watermark{font-size:150px;top:-32px;}
+    .issue{padding:24px 18px 20px;}
+    .item .idx{left:0;}
+    .item .body{padding-left:32px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="watermark" aria-hidden="true">拾</span>
+    <div class="kicker">EDU DIGEST · TEACHING LAB<span class="seal" aria-hidden="true">拾光</span></div>
+    <h1>教育拾光<em> · 教研助手</em></h1>
+    <p>每日精选资讯 · 主题串联 · AI 教研分析 ｜ 星标与笔记团队共享</p>
+  </header>
+
+  <div class="tabs">
+    <button id="tabArchive" class="on">每日归档</button>
+    <button id="tabLab">教研串联</button>
+    <button id="tabStars">星标库</button>
+  </div>
+
+  <div id="viewArchive">
+  <div class="preface">
+    <span class="mark">“</span>
+    <p>每一天，教育都在世界的某个角落悄然发生。我每日溯流而上，在纷繁的信息中寻找教育微光。那些稍纵即逝的思想、正在发生的教育实践，以及微小却有力量的改变，我都替你悉心收录。愿你每一次翻阅，都能有所遇见，有所启发。</p>
+    <div class="sig">—— 编者谨识</div>
+  </div>
+
+  <div id="cal">
+    <div class="cal-bar">
+      <span class="cal-title">选择日期</span>
+      <input id="searchBox" class="search-input" placeholder="搜索标题 / 摘要 / 主题…">
+      <select id="calY"></select><span class="ym">年</span>
+      <select id="calM"></select><span class="ym">月</span>
+      <button id="starFilter" class="filter-btn">☆ 只看星标</button>
+    </div>
+    <div id="calDays" class="dates"></div>
+  </div>
+
+  <div id="app"></div>
+  </div>
+
+  <div id="viewLab" style="display:none"></div>
+  <div id="viewStars" style="display:none"></div>
+
+  <footer>
+    <div class="rule"></div>
+    内容由 WorkBuddy 自动化每日检索生成 · 仅供学习研究参考
+  </footer>
+</div>
+<script>
+/* 数据加载器：优先读 GitHub 云端归档，失败回退本地 data.js（保留原有同步时序，后续脚本无需改动） */
+(function(){
+  var GH = 'https://cdn.jsdelivr.net/gh/peijingzheng-lgtm/edu-news@main/data.js';
+  var GH2 = 'https://fastly.jsdelivr.net/gh/peijingzheng-lgtm/edu-news@main/data.js';
+  var v = Date.now();
+  var sources = [GH, GH2, 'data.js'];
+  var ok = false;
+  for (var i=0;i<sources.length;i++){
+    try{
+      var x = new XMLHttpRequest();
+      x.open('GET', sources[i]+'?v='+v, false);
+      x.send(null);
+      if (x.status===200 && x.responseText && x.responseText.indexOf('window.ARCHIVE')>=0){
+        (new Function(x.responseText))();
+        ok = true;
+        console.log('[教育拾光] 数据源：'+sources[i]);
+        break;
+      }
+    }catch(e){}
+  }
+  if(!ok){
+    window.ARCHIVE = window.ARCHIVE || [];
+    window.EDU_QUESTIONS = window.EDU_QUESTIONS || {};
+    console.warn('[教育拾光] 云端与本地数据均不可用，显示空归档');
+  }
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script>
+(function(){
+  var app=document.getElementById('app');
+  /* 星标点击：事件委托绑定在 app 上，切换期次后依然有效 */
+  app.addEventListener('click',function(e){
+    var btn=e.target.closest('.star-btn');
+    if(!btn) return;
+    var k=btn.getAttribute('data-k');
+    if(!k) return;
+    var S=window.EDU_SHARED;
+    function paint(){btn.classList.toggle('on',STARS.has(k));btn.textContent=STARS.has(k)?'★':'☆';updateFilterBtn();if(onlyStar) renderIssue(issues[curSel]);}
+    if(S&&S.ready&&S.toggleStar){
+      if(STARS.has(k)){STARS.delete(k);}else{STARS.add(k);}
+      paint();
+      S.toggleStar(k).then(function(ok){
+        if(ok===false){if(STARS.has(k)){STARS.delete(k);}else{STARS.add(k);}alert('云端同步失败，请稍后重试。');}
+        paint();
+      });
+      return;
+    }
+    if(STARS.has(k)){STARS.delete(k);}else{STARS.add(k);}
+    saveStars();
+    paint();
+  });
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function link(u){
+    if(!u) return '<span class="s">暂无公开链接</span>';
+    return '<a class="u" href="'+esc(u)+'" target="_blank" rel="noopener">阅读原文</a>';
+  }
+  function sec(title,items){
+    if(!items||!items.length) return '';
+    var shown=onlyStar?items.filter(function(it){return STARS.has(keyOf(it));}):items;
+    if(!shown.length) return '<h2 class="sec"><span class="bar"></span>'+esc(title)
+      +'<span class="count">共 '+items.length+' 篇</span></h2>'
+      +'<div class="star-empty">（本栏目暂无星标文章）</div>';
+    var h='<h2 class="sec"><span class="bar"></span>'+esc(title)
+      +'<span class="count">'+(onlyStar?'星标 '+shown.length+' / ':'共 ')+items.length+' 篇</span></h2>';
+    shown.forEach(function(it,i){
+      var on=STARS.has(keyOf(it));
+      h+='<div class="item"><span class="idx">'+(i+1)+'</span><div class="body">'
+        +'<div class="head"><div class="t">'+esc(it.t)+'</div>'
+        +'<button class="star-btn'+(on?' on':'')+'" data-k="'+esc(keyOf(it))+'" title="标记重要">'+(on?'★':'☆')+'</button></div>'
+        +'<div class="s">'+esc(it.s)+'</div>'
+        +'<div class="a">'+esc(it.a)+'</div>'
+        +'<div>'+link(it.u)+'</div></div></div>';
+    });
+    return h;
+  }
+  var issues=window.ARCHIVE||[];
+  /* ---- 星标（重要性标记），按文章链接持久化到浏览器本地 ---- */
+  var STARS=new Set();
+  try{STARS=new Set(JSON.parse(localStorage.getItem('eduStars')||'[]'));}catch(e){}
+  function saveStars(){try{localStorage.setItem('eduStars',JSON.stringify([...STARS]));}catch(e){}}
+  function keyOf(it){return String(it.u||it.t||'');}
+  var onlyStar=false;
+  var filterBtn=document.getElementById('starFilter');
+  function updateFilterBtn(){
+    filterBtn.textContent=(onlyStar?'★':'☆')+' 只看星标'+(STARS.size?'('+STARS.size+')':'');
+    filterBtn.classList.toggle('on',onlyStar);
+  }
+  filterBtn.addEventListener('click',function(){
+    onlyStar=!onlyStar;updateFilterBtn();
+    if(curSel>=0) renderIssue(issues[curSel]);
+  });
+  /* 团队共享同步：登录后云端星标合并进本地视图 */
+  document.addEventListener('eduSharedChanged',function(){
+    var S=window.EDU_SHARED;
+    if(S&&S.ready&&S.stars){
+      STARS.clear();S.stars.forEach(function(k){STARS.add(k);});
+      updateFilterBtn();
+      if(curSel>=0) renderIssue(issues[curSel]);
+    }
+  });
+  function parseDate(s){
+    var m=/(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(String(s||''));
+    return m?{y:+m[1],mo:+m[2],d:+m[3]}:null;
+  }
+  var items=issues.map(function(iss,i){
+    var p=parseDate(iss.date);
+    return p?{iss:iss,idx:i,p:p}:null;
+  }).filter(Boolean);
+  var selY=document.getElementById('calY'),selM=document.getElementById('calM'),dayBox=document.getElementById('calDays');
+  var curY=0,curMo=0,curSel=-1;
+  function renderIssue(iss){
+    app.innerHTML='<div class="issue">'
+      +'<div class="issue-date"><span class="label">'+esc(iss.label)+'</span><span class="date">'+esc(iss.date)+'</span></div>'
+      +'<div class="lead">'+esc(iss.lead)+'</div>'
+      +sec('第一类 · 教育实践前沿新闻',iss.cat1||[])
+      +sec('第二类 · 课题研究',iss.cat2||[])
+      +sec('第三类 · 全学科阅读与阅读实践',iss.cat3||[])
+      +'<div class="trend">'+esc(iss.trend)+'</div>'
+      +'</div>';
+  }
+  function inMonth(){
+    return items.filter(function(x){return x.p.y===curY&&x.p.mo===curMo;});
+  }
+  /* ---- 全文搜索：覆盖所有期次的标题、摘要、来源与主题标签 ---- */
+  var searchEl=document.getElementById('searchBox');
+  var searchTimer=null;
+  searchEl.addEventListener('input',function(){
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(function(){
+      var q=searchEl.value.trim();
+      if(q) renderSearch(q);
+      else if(curSel>=0) renderIssue(issues[curSel]);
+      else if(items.length) renderIssue(issues[items[0].idx]);
+    },200);
+  });
+  function renderSearch(q){
+    var kw=q.toLowerCase();
+    var out=[];
+    issues.forEach(function(iss){
+      ['cat1','cat2','cat3'].forEach(function(c){
+        (iss[c]||[]).forEach(function(it){
+          var hay=(it.t+' '+(it.s||'')+' '+(it.a||'')+' '+(it.th||[]).join(' ')+' '+(iss.date||'')).toLowerCase();
+          if(hay.indexOf(kw)>=0) out.push({it:it,date:iss.date,cat:c});
+        });
+      });
+    });
+    if(!out.length){
+      app.innerHTML='<div class="issue"><div class="issue-date"><span class="date">搜索「'+esc(q)+'」· 没有匹配的文章</span></div>'
+        +'<div class="star-empty">换个关键词试试，或只输入主题的一部分（如"邮局""阅读""场馆"）。搜索覆盖全部期次。</div></div>';
+      return;
+    }
+    var h='<div class="issue"><div class="issue-date"><span class="date">搜索「'+esc(q)+'」</span>'
+      +'<span class="count" style="font-size:12px;color:var(--muted);">共 '+out.length+' 篇 · 按日期倒序</span></div>';
+    out.forEach(function(a,i){
+      var on=STARS.has(keyOf(a.it));
+      h+='<div class="item"><span class="idx">'+(i+1)+'</span><div class="body">'
+        +'<div class="head"><div class="t">'+esc(a.it.t)+'</div>'
+        +'<button class="star-btn'+(on?' on':'')+'" data-k="'+esc(keyOf(a.it))+'" title="标记重要">'+(on?'★':'☆')+'</button></div>'
+        +'<div class="s">'+esc(a.date)+' · '+esc(a.it.s)+'</div>'
+        +'<div class="a">'+esc(a.it.a)+'</div>'
+        +'<div>'+link(a.it.u)+'</div></div></div>';
+    });
+    h+='<div class="trend">提示：搜索覆盖全部期次的标题、摘要、来源与主题标签；清空搜索框即可回到按日期浏览。</div></div>';
+    app.innerHTML=h;
+  }
+  function renderDays(){
+    var list=inMonth().sort(function(a,b){return b.p.d-a.p.d;});
+    if(!list.length){dayBox.innerHTML='<span class="cal-empty">该月份暂无期次</span>';return;}
+    dayBox.innerHTML=list.map(function(x){
+      var lab=x.iss.label||'';
+      return '<button class="dchip'+(x.idx===curSel?' on':'')+'" data-i="'+x.idx+'">'
+        +x.p.d+'日'+(lab?'<small>'+esc(lab)+'</small>':'')+'</button>';
+    }).join('');
+    dayBox.querySelectorAll('.dchip').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        curSel=+btn.getAttribute('data-i');
+        dayBox.querySelectorAll('.dchip').forEach(function(b){b.classList.remove('on');});
+        btn.classList.add('on');
+        renderIssue(issues[curSel]);
+      });
+    });
+  }
+  function rebuildMonths(){
+    var months=[...new Set(items.filter(function(x){return x.p.y===curY;}).map(function(x){return x.p.mo;}))].sort(function(a,b){return b-a;});
+    selM.innerHTML=months.map(function(m){return '<option value="'+m+'">'+m+'</option>';}).join('');
+    selM.value=String(months.includes(curMo)?curMo:months[0]);
+    curMo=+selM.value;
+  }
+  if(items.length){
+    var latest=items[0];
+    curY=latest.p.y;curMo=latest.p.mo;curSel=latest.idx;
+    var years=[...new Set(items.map(function(x){return x.p.y;}))].sort(function(a,b){return b-a;});
+    selY.innerHTML=years.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('');
+    selY.value=String(curY);
+    selY.addEventListener('change',function(){curY=+selY.value;rebuildMonths();curSel=-1;renderDays();});
+    selM.addEventListener('change',function(){curMo=+selM.value;curSel=-1;renderDays();});
+    rebuildMonths();
+    renderDays();
+    renderIssue(issues[curSel]);
+    updateFilterBtn();
+  }else{
+    document.getElementById('cal').style.display='none';
+    if(issues.length) renderIssue(issues[0]);
+    updateFilterBtn();
+  }
+})();
+</script>
+<script>
+/* ================= 教研串联（本地规则引擎，离线运行） ================= */
+(function(){
+  var lab=document.getElementById('viewLab');
+  var tabA=document.getElementById('tabArchive'),tabL=document.getElementById('tabLab'),tabS=document.getElementById('tabStars');
+  var viewA=document.getElementById('viewArchive');
+  var viewS=document.getElementById('viewStars');
+  var built=false;
+  tabA.addEventListener('click',function(){show('a');});
+  tabL.addEventListener('click',function(){show('l');if(!built){buildLab();built=true;}});
+  tabS.addEventListener('click',function(){show('s');buildStars();});
+  function show(m){
+    tabA.classList.toggle('on',m==='a');
+    tabL.classList.toggle('on',m==='l');
+    tabS.classList.toggle('on',m==='s');
+    viewA.style.display=m==='a'?'':'none';
+    lab.style.display=m==='l'?'':'none';
+    viewS.style.display=m==='s'?'':'none';
+  }
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  /* ---- 主题词典 ---- */
+  var DEFAULT_THEME='综合视野';
+  var CATNAMES={'cat1':'教育实践前沿','cat2':'课题研究','cat3':'全学科阅读'};
+
+  /* ---- 展平文章 ---- */
+  var ARTS=[];
+  (window.ARCHIVE||[]).forEach(function(iss){
+    ['cat1','cat2','cat3'].forEach(function(c){
+      (iss[c]||[]).forEach(function(it){
+        ARTS.push({it:it,date:iss.date,label:iss.label||'',cat:c});
+      });
+    });
+  });
+  function tagsOf(a){
+    return (a.it.th&&a.it.th.length)?a.it.th:[DEFAULT_THEME];
+  }
+  /* ---- 主题由 AI 打的主题标签（th 字段）动态生成，随归档内容自然生长 ---- */
+  var THEMES=(function(){
+    var m={};
+    ARTS.forEach(function(a){
+      tagsOf(a).forEach(function(tg){(m[tg]=m[tg]||[]).push(a);});
+    });
+    return Object.keys(m).map(function(name){
+      var arts=m[name];
+      var dates=[...new Set(arts.map(function(a){return a.date;}))];
+      return {id:name,name:name,arts:arts,dates:dates};
+    }).sort(function(x,y){return y.arts.length-x.arts.length;});
+  })();
+
+  /* ---- 通用追问兜底（各主题的针对性问题由每日自动化 AI 生成，存于 data.js 的 EDU_QUESTIONS） ---- */
+  var GENERIC_Q=[
+    '把这几篇放在一起看，它们的共同假设是什么？这个假设你同意吗？',
+    '哪一篇和你的实际工作距离最近？差距具体差在哪一步？',
+    '这些做法如果照搬会水土不服——哪个环节必须本地化？怎么改？',
+    '半年后再看这些文章，你希望那时已经发生了什么变化？',
+    '这组材料里，最值得写成一篇论文或案例的核心张力是什么？',
+    '如果只能从中带走一个可操作的动作，你带走哪个？打算本周就试吗？'
+  ];
+
+  /* ---- 笔记存取 ---- */
+  var NOTES={};
+  try{NOTES=JSON.parse(localStorage.getItem('eduLabNotes')||'{}');}catch(e){}
+  function saveNotes(){try{localStorage.setItem('eduLabNotes',JSON.stringify(NOTES));}catch(e){}}
+  function stars(){
+    var S=window.EDU_SHARED;
+    if(S&&S.ready&&S.stars) return S.stars;
+    try{return new Set(JSON.parse(localStorage.getItem('eduStars')||'[]'));}catch(e){return new Set();}
+  }
+
+  /* ---- 研究点规则引擎 ---- */
+  function buildPoints(){
+    var pts=[];
+    var pairs={};
+    ARTS.forEach(function(a){
+      var ts=tagsOf(a);
+      for(var i=0;i<ts.length;i++)for(var j=i+1;j<ts.length;j++){
+        var k=ts[i]+'|'+ts[j];
+        (pairs[k]=pairs[k]||{a:ts[i],b:ts[j],arts:[]}).arts.push(a);
+      }
+    });
+    Object.values(pairs).sort(function(x,y){return y.arts.length-x.arts.length;}).slice(0,4)
+      .forEach(function(p){
+        pts.push({key:'pair:'+p.a+'|'+p.b,q:[p.a,p.b],title:'「'+p.a+' × '+p.b+'」交叉地带',
+          why:'有 '+p.arts.length+' 篇文章同时触及这两个主题——交叉处往往最出研究问题：一边的机制能否解决另一边的痛点？',
+          n:p.arts.length,arts:p.arts});
+      });
+    THEMES.forEach(function(th){
+      var arts=th.arts;
+      var c1=arts.filter(function(a){return a.cat==='cat1';}).length,
+          c2=arts.filter(function(a){return a.cat==='cat2'||a.cat==='cat3';}).length;
+      if(c1&&c2) pts.push({key:'echo:'+th.id,q:[th.id],title:'「'+th.name+'」的实践与课题呼应',
+        why:'教育实践（'+c1+' 篇）与课题/阅读方向（'+c2+' 篇）同时关注该主题，适合把一线做法转译成研究问题。',
+        n:arts.length,arts:arts});
+      var dates=th.dates;
+      if(dates.length>=2) pts.push({key:'evo:'+th.id,q:[th.id],title:'「'+th.name+'」的纵向演化',
+        why:'该主题已在 '+dates.length+' 个期次中反复出现（'+dates[dates.length-1]+' → '+dates[0]+'），适合做持续追踪：哪些做法在升级？哪些议题在升温？',
+        n:arts.length,arts:arts});
+    });
+    var st=stars();
+    if(st.size){
+      var sa=ARTS.filter(function(a){return st.has(String(a.it.u||a.it.t||''));});
+      if(sa.length) pts.push({key:'stars',q:['generic'],title:'你的星标文章（'+sa.length+' 篇）',
+        why:'你亲手标记过重要性——它们是你直觉上觉得"有用"的样本，最值得优先深挖并寻找彼此的关联。',
+        n:sa.length,arts:sa});
+    }
+    return pts;
+  }
+
+  /* ---- 渲染 ---- */
+  var curAsk=null,qOffset=0;
+  function themeStats(th){
+    var arts=th.arts, dates=th.dates;
+    var c1=arts.filter(function(a){return a.cat==='cat1';}).length,
+        c2=arts.filter(function(a){return a.cat!=='cat1';}).length;
+    var sum='共收录 '+arts.length+' 篇，横跨 '+dates.length+' 个期次'+(dates.length?'（最早 '+dates[dates.length-1]+'，最近 '+dates[0]+'）':'')
+      +'；其中实践类 '+c1+' 篇、课题与阅读类 '+c2+' 篇。';
+    if(arts.length>=3) sum+='样本已具规模，适合做纵向追踪与归类比较。';
+    else if(arts.length===2) sum+='两篇可作对照阅读，比较其做法与条件差异。';
+    else sum+='样本尚少，建议持续关注后续期次。';
+    return {arts:arts,sum:sum};
+  }
+  function pickQ(keys){
+    var pool=[];
+    keys.forEach(function(k){((window.EDU_QUESTIONS||{})[k]||[]).forEach(function(q){pool.push(q);});});
+    if(!pool.length) pool=GENERIC_Q.slice();
+    var out=[];
+    for(var i=0;i<Math.min(5,pool.length);i++) out.push(pool[(qOffset+i)%pool.length]);
+    return out;
+  }
+  function renderAsk(){
+    var box=document.getElementById('askPanel');
+    if(!box) return;
+    if(!curAsk){box.innerHTML='<div class="at">教研追问</div><div style="font-size:13px;color:var(--muted);">点击上方主题或研究点的「教研追问」按钮，这里会给出针对该主题的启发问题，并可写下你的思考。</div>';return;}
+    var qs=pickQ(curAsk.q);
+    var h='<div class="at">教研追问 ｜ '+esc(curAsk.title)+'</div>';
+    qs.forEach(function(q){h+='<div class="q">'+esc(q)+'</div>';});
+    h+='<div style="margin:10px 0 6px;font-size:12.5px;color:var(--muted);">你的思考（保存在本机浏览器，可随时回看与导出）：</div>';
+    h+='<textarea id="askText">'+esc((NOTES[curAsk.key]||{}).text||'')+'</textarea>';
+    h+='<div class="ask-actions"><button class="btn-main" id="askSave">保存思考</button>'
+      +'<button class="btn-ghost" id="askShuffle">换一组问题</button></div>';
+    box.innerHTML=h;
+    document.getElementById('askSave').addEventListener('click',function(){
+      var btn=this,title=curAsk.title,text=document.getElementById('askText').value,S=window.EDU_SHARED;
+      if(S&&S.ready&&S.saveNote){
+        btn.textContent='保存中…';btn.disabled=true;
+        S.saveNote(curAsk.key,title,text).then(function(ok){
+          btn.disabled=false;
+          if(ok){NOTES[curAsk.key]={title:title,text:text,ts:Date.now()};renderNotes();btn.textContent='已保存 ✓（团队可见）';setTimeout(function(){btn.textContent='保存思考';},1800);}
+          else{btn.textContent='保存思考';alert('云端保存失败，请稍后重试。');}
+        });
+        return;
+      }
+      NOTES[curAsk.key]={title:title,text:text,ts:Date.now()};
+      saveNotes();renderNotes();
+      btn.textContent='已保存 ✓';setTimeout(function(){btn.textContent='保存思考';},1500);
+    });
+    document.getElementById('askShuffle').addEventListener('click',function(){qOffset+=5;renderAsk();});
+  }
+  function renderNotes(){
+    var box=document.getElementById('noteBox');
+    if(!box) return;
+    var S=window.EDU_SHARED,shared=!!(S&&S.ready&&S.notes);
+    var list=[];
+    if(shared){
+      list=S.notes.map(function(r){return {k:r.note_key,id:r.id,title:r.title||r.note_key,text:r.content,ts:new Date(r.updated_at).getTime(),author:r.owner_name,mine:!!(S.uid&&r.owner_id===S.uid)};});
+    }else{
+      list=Object.keys(NOTES).map(function(k){return Object.assign({k:k},NOTES[k]);});
+    }
+    list=list.filter(function(n){return n.text&&n.text.trim();}).sort(function(a,b){return b.ts-a.ts;});
+    var h='';
+    if(shared) h+='<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">团队共享笔记 · 登录成员均可见 · 只可删除自己写的（共 '+list.length+' 条）</div>';
+    if(!list.length){box.innerHTML=h+'<div style="font-size:13px;color:var(--muted);">还没有保存的思考笔记。</div>';return;}
+    list.forEach(function(n){
+      var d=new Date(n.ts);
+      h+='<div class="note-item"><div class="nt"><b>'+esc(n.title)+'</b>'
+        +(shared?'<span style="color:var(--gold);font-size:11px;">'+esc(n.author||'成员')+'</span>':'')
+        +'<span>'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'</span>'
+        +((!shared||n.mine)?'<button data-k="'+esc(n.k)+'"'+(shared&&n.id?(' data-id="'+n.id+'"'):'')+'>删除</button>':'')
+        +'</div>'+esc(n.text)+'</div>';
+    });
+    box.innerHTML=h;
+    box.querySelectorAll('button[data-k]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var k=b.getAttribute('data-k'),id=b.getAttribute('data-id');
+        if(shared){
+          window.EDU_SHARED.deleteNote(id).then(function(ok){
+            if(ok){delete NOTES[k];renderNotes();if(curAsk&&curAsk.key===k) renderAsk();}
+            else alert('删除失败，请稍后重试。');
+          });
+          return;
+        }
+        delete NOTES[k];saveNotes();renderNotes();
+        if(curAsk&&curAsk.key===k) renderAsk();
+      });
+    });
+  }
+  function buildLab(){
+    var h='<div class="lab-intro"><b>这是什么：</b>「教研串联」把散落在各期归档里的文章按主题串成线，帮你从"看资讯"走到"做教研"。'
+      +'<br><b>怎么用（三步）：</b>'
+      +'<br>① <b>看脉络</b>——在下方「主题脉络」里找到你关心的方向，点开查看该主题的全部文章与脉络小结；'
+      +'<br>② <b>找切入点</b>——浏览「可研究点挖掘」与各主题下的「教研追问」，带着问题思考，可保存为笔记（团队共享）；'
+      +'<br>③ <b>让 AI 帮你梳理</b>——点「AI 串联分析」，AI 会归纳共性、指出张力、提出研究点，支持多轮继续追问（需登录）。'
+      +'<br><b>说明：</b>主题由 AI 每天自动为文章打标签生成，随内容自然生长，不是固定分类；追问也会随最新文章定期刷新。判断与联想仍需你来完成；每篇文章的原文请回到「每日归档」按日期查看。</div>';
+    /* 主题脉络 */
+    var tstats=THEMES.map(function(th){var s=themeStats(th);return {th:th,s:s};})
+      .filter(function(x){return x.s.arts.length;})
+      .sort(function(a,b){return b.s.arts.length-a.s.arts.length;});
+    h+='<div class="lab-sec"><span class="bar"></span>主题脉络<span class="count">按主题聚合 · 主题随内容自然生长</span></div>';
+    tstats.forEach(function(x,i){
+      h+='<div class="theme-card'+(i===0?' open':'')+'"><div class="theme-head" data-th="'+x.th.id+'">'
+        +'<span class="tt">'+esc(x.th.name)+'</span>'
+        +'<span class="badge">'+x.s.arts.length+' 篇</span>'
+        +'<span class="arrow">▶</span></div>'
+        +'<div class="theme-body"><div class="theme-sum">'+esc(x.s.sum)+'</div>';
+      x.s.arts.forEach(function(a){
+        h+='<div class="mini-item"><span class="mt">'+esc(a.it.t)+'</span>'
+          +'<span class="ms">'+esc(a.label)+' · '+esc(a.it.s)+' · '+CATNAMES[a.cat]+'</span>'
+          +(a.it.u?'<a href="'+esc(a.it.u)+'" target="_blank" rel="noopener">原文↗</a>':'')+'</div>';
+      });
+      h+='<button class="ask-btn" data-ask="'+esc(x.th.id)+'">教研追问</button>'
+        +'<button class="ask-btn" data-ai="theme:'+esc(x.th.id)+'" style="margin-left:8px;">AI 串联分析</button></div></div>';
+    });
+    /* 研究点 */
+    var pts=buildPoints();
+    h+='<div class="lab-sec"><span class="bar"></span>可研究点挖掘<span class="count">规则引擎自动发现 · 供参考</span></div>';
+    if(!pts.length) h+='<div style="font-size:13px;color:var(--muted);">文章量再积累一些后，这里会出现交叉点与演化线索。</div>';
+    pts.forEach(function(p){
+      h+='<div class="rp-card"><div class="rt">'+esc(p.title)+'</div>'
+        +'<div class="rw">'+esc(p.why)+'</div>'
+        +'<div class="ra">涉及 '+p.n+' 篇 · 点「教研追问」深化思考</div>'
+        +'<button class="ask-btn" data-askrp="'+esc(p.key)+'" style="margin-top:10px;">教研追问</button>'
+        +'<button class="ask-btn" data-ai="'+esc(p.key)+'" style="margin-top:10px;margin-left:8px;">AI 串联分析</button></div>';
+    });
+    /* 追问面板 + 笔记 */
+    h+='<div class="lab-sec"><span class="bar"></span>教研追问与思考笔记</div>';
+    h+='<div class="ask-panel" id="askPanel"></div>';
+    h+='<div style="display:flex;align-items:center;gap:10px;margin:0 0 10px;">'
+      +'<div class="lab-sec" style="margin:0;"><span class="bar"></span>我的笔记</div>'
+      +'<button class="btn-ghost" id="exportNotes" style="margin-left:auto;">导出全部笔记(.md)</button></div>';
+    h+='<div id="noteBox"></div>';
+    h+='<div class="lab-sec"><span class="bar"></span>AI 深度分析<span class="count">云端大模型 · 分析结果团队共享</span></div>';
+    h+='<div class="ask-panel" id="aiPanel"><div style="font-size:13px;color:var(--muted);">正在初始化…</div></div>';
+    lab.innerHTML=h;
+
+    /* 交互 */
+    lab.querySelectorAll('.theme-head').forEach(function(hd){
+      hd.addEventListener('click',function(){hd.parentElement.classList.toggle('open');});
+    });
+    lab.querySelectorAll('.ask-btn[data-ask]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var th=THEMES.find(function(t){return t.id===b.getAttribute('data-ask');});
+        curAsk={key:'theme:'+th.id,q:[th.id],title:th.name};
+        qOffset=0;renderAsk();
+        document.getElementById('askPanel').scrollIntoView({behavior:'smooth',block:'center'});
+      });
+    });
+    lab.querySelectorAll('.ask-btn[data-askrp]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var p=buildPoints().find(function(x){return x.key===b.getAttribute('data-askrp');});
+        if(!p) return;
+        curAsk={key:p.key,q:p.q,title:p.title};
+        qOffset=0;renderAsk();
+        document.getElementById('askPanel').scrollIntoView({behavior:'smooth',block:'center'});
+      });
+    });
+    document.getElementById('exportNotes').addEventListener('click',function(){
+      var lines=['# 教研思考笔记（导出于 '+new Date().toLocaleString('zh-CN')+'）',''];
+      Object.keys(NOTES).map(function(k){return NOTES[k];})
+        .filter(function(n){return n.text&&n.text.trim();})
+        .sort(function(a,b){return b.ts-a.ts;})
+        .forEach(function(n){
+          lines.push('## '+n.title,'-'+new Date(n.ts).toLocaleString('zh-CN'),'',' '+n.text.trim().replace(/\n/g,'\n '),'');
+        });
+      var blob=new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='教研思考笔记.md';
+      a.click();URL.revokeObjectURL(a.href);
+    });
+    renderAsk();
+    renderNotes();
+  }
+  /* 团队共享同步：登录后云端数据接管本页视图 */
+  document.addEventListener('eduSharedChanged',function(){
+    var S=window.EDU_SHARED;
+    if(S&&S.ready&&S.notes){
+      NOTES={};
+      S.notes.forEach(function(r){
+        if(S.uid&&r.owner_id===S.uid) NOTES[r.note_key]={title:r.title||r.note_key,text:r.content,ts:new Date(r.updated_at).getTime()};
+      });
+      renderAsk();
+    }
+    renderNotes();
+    if(viewS.style.display!=='none') buildStars();
+  });
+  /* ---- 星标库：全部期次中标记过 ★ 的文章，按主题分组 ---- */
+  function buildStars(){
+    var st=stars();
+    var box=viewS;
+    if(!st.size){
+      box.innerHTML='<div class="lab-intro"><b>星标库还是空的：</b>回到「每日归档」，点亮文章标题旁的 ☆——含金量高的文章会自动汇到这里，按主题分组呈现，就是你个人的教研素材库。</div>';
+      return;
+    }
+    var groups={};
+    ARTS.forEach(function(a){
+      if(st.has(String(a.it.u||a.it.t||''))){
+        tagsOf(a).forEach(function(tg){(groups[tg]=groups[tg]||[]).push(a);});
+      }
+    });
+    var names=Object.keys(groups).sort(function(x,y){return groups[y].length-groups[x].length;});
+    var h='<div class="lab-intro"><b>我的星标库：</b>全部期次中标记过 ★ 的文章，按主题分组。登录后与团队成员共享——你能看到彼此标记的重点文章。</div>';
+    if(!names.length){
+      h+='<div style="font-size:13px;color:var(--muted);">星标的文章暂未匹配到当前归档内容（可能来自旧数据）。</div>';
+    }
+    names.forEach(function(nm){
+      h+='<div class="lab-sec"><span class="bar"></span>'+esc(nm)+'<span class="count">'+groups[nm].length+' 篇</span></div>';
+      groups[nm].forEach(function(a){
+        h+='<div class="mini-item"><span class="mt">'+esc(a.it.t)+'</span>'
+          +'<span class="ms">'+esc(a.date)+' · '+esc(a.it.s)+' · '+CATNAMES[a.cat]+'</span>'
+          +(a.it.u?'<a href="'+esc(a.it.u)+'" target="_blank" rel="noopener">原文↗</a>':'')+'</div>';
+      });
+    });
+    box.innerHTML=h;
+  }
+  function resolveCtx(key){
+    if(key.indexOf('theme:')===0){
+      var th=null;
+      THEMES.forEach(function(t){if('theme:'+t.id===key) th=t;});
+      if(!th) return null;
+      var s=themeStats(th);
+      return {title:th.name,arts:s.arts.map(function(a){return a.it;})};
+    }
+    var p=null;
+    buildPoints().forEach(function(x){if(x.key===key) p=x;});
+    if(!p||!p.arts) return null;
+    return {title:p.title,arts:p.arts.map(function(a){return a.it;})};
+  }
+  window.EDULAB={resolveCtx:resolveCtx};
+})();
+</script>
+<script>
+/* ================= 教研助手 · 云端 AI（需 WorkBuddy 登录） ================= */
+(function(){
+  var PUB={endpoint:'https://edu-news-archive.app.workbuddy.host',
+    oauthRelayBaseUrl:'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+    publishableKey:'wbpk_9Lml8JoQjx63EPeL1KHPzQ_KXq8trlg1bEfk4x450Dp6GQUwx4E0vYj'};
+  var cloud=null;
+  try{cloud=WorkBuddyCloud.createWorkBuddyCloud(PUB);}catch(e){cloud=null;}
+  var session=null,models=[],modelId=null,modelsLoaded=false;
+  var curAI=null,busy=false,ctrl=null,lastCall=0;
+  var AI={};try{AI=JSON.parse(localStorage.getItem('eduLabAI')||'{}');}catch(e){AI={};}
+  function saveAI(){try{localStorage.setItem('eduLabAI',JSON.stringify(AI));}catch(e){}}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function panel(){return document.getElementById('aiPanel');}
+  function convId(key){return 'edu-'+key.replace(/[^a-zA-Z0-9]/g,'_').slice(0,40);}
+  var SYSTEM='你是一位资深教育科研导师，帮助一线教师把日常搜集的教育资讯串联成研究思路。规则：1)只基于用户提供的材料归纳，不编造事实与出处；2)全文简体中文；3)输出用清晰的分节小标题；4)"可研究点"要具体到可以直接改写成课题子问题；5)"给你的追问"要针对用户的思考盲区，启发而非给答案；6)语气平实、克制，不堆砌套话。';
+
+  /* ---- 认证恢复（OAuth 回调优先，随后普通恢复） ---- */
+  async function restoreAuth(){
+    if(!cloud){refreshAI();return;}
+    try{
+      var url=new URL(location.href);
+      if(url.searchParams.has('code')||url.searchParams.has('error')){
+        var provider=url.searchParams.get('provider');
+        if(provider==='workbuddy'&&typeof cloud.auth.handleWorkBuddyCallback==='function'){
+          var r=await cloud.auth.handleWorkBuddyCallback.call(cloud.auth);
+          if(r&&r.data) session=r.data;
+          ['code','state','provider'].forEach(function(k){url.searchParams.delete(k);});
+          history.replaceState(null,'',url.pathname+url.search+url.hash);
+        }
+      }
+      if(!session){
+        var s=await cloud.auth.getSession();
+        session=(s&&!s.error&&s.data)?s.data:null;
+      }
+    }catch(e){session=null;}
+    refreshAI();
+    if(session) syncShared();
+    else{SHARED.ready=false;emitShared();}
+  }
+  async function login(){
+    var back=new URL(location.href);back.pathname='/';
+    ['code','state','provider'].forEach(function(k){back.searchParams.delete(k);});
+    var r=await cloud.auth.signInWithOAuth({provider:'workbuddy',redirectTo:back.toString()});
+    if(r&&r.error){alert('登录启动失败：'+r.error.message);return;}
+    if(r&&r.data&&r.data.url) location.assign(r.data.url);
+  }
+  async function logout(){
+    try{await cloud.auth.signOut();}catch(e){}
+    session=null;SHARED.ready=false;SHARED.stars=new Set();SHARED.notes=[];SHARED.aiResults=[];SHARED.backups=[];emitShared();
+    refreshAI();
+  }
+
+  /* ---- 团队共享：星标与笔记云端同步（登录后生效，匿名访客仍用本地存储） ---- */
+  var SHARED={ready:false,stars:new Set(),starRows:[],notes:[],aiResults:[],backups:[],uid:null,uname:null};
+  window.EDU_SHARED=SHARED;
+  function emitShared(){try{document.dispatchEvent(new CustomEvent('eduSharedChanged'));}catch(e){}}
+  async function syncShared(){
+    if(!cloud||!session){SHARED.ready=false;SHARED.uid=null;emitShared();return;}
+    var u=session.user||{};
+    SHARED.uid=u.id||u.uid||u.sub||null;
+    SHARED.uname=u.name||null;
+    var ok=true;
+    try{
+      var r1=await cloud.database.from('edu_stars').select('id,item_key,owner_id,owner_name').limit(2000);
+      var r2=await cloud.database.from('edu_notes').select('id,note_key,title,content,owner_id,owner_name,updated_at').order('updated_at',{ascending:false}).limit(2000);
+      var r3=await cloud.database.from('edu_ai_results').select('id,result_key,title,content,owner_id,owner_name,updated_at').order('updated_at',{ascending:false}).limit(500);
+      var r4=await cloud.database.from('edu_backup').select('id,issue_date,created_at,owner_id,owner_name').order('created_at',{ascending:false}).limit(20);
+      if(r1.error||r2.error){ok=false;}
+      else{
+        SHARED.starRows=r1.data||[];
+        SHARED.stars=new Set(SHARED.starRows.map(function(r){return String(r.item_key);}));
+        SHARED.notes=r2.data||[];
+        if(!r3.error) SHARED.aiResults=r3.data||[];
+        if(!r4.error) SHARED.backups=r4.data||[];
+      }
+    }catch(e){ok=false;}
+    SHARED.ready=ok;
+    if(ok){ await migrateLocal(); await SHARED.ensureBackup(); }
+    emitShared();
+  }
+  async function migrateLocal(){
+    /* 首次登录：把本机已存的星标/笔记迁上云端，避免丢失 */
+    var loc=[];
+    try{loc=JSON.parse(localStorage.getItem('eduStars')||'[]');}catch(e){}
+    for(var i=0;i<loc.length;i++){
+      var dup=SHARED.starRows.some(function(r){return SHARED.uid&&r.owner_id===SHARED.uid&&String(r.item_key)===loc[i];});
+      if(!dup){
+        try{var r=await cloud.database.from('edu_stars').insert({item_key:loc[i],owner_name:SHARED.uname||null}).select();
+          if(!r.error&&r.data&&r.data[0]) SHARED.starRows.push(r.data[0]);}catch(e){}
+      }
+    }
+    var myNotes={};
+    SHARED.notes.forEach(function(r){if(SHARED.uid&&r.owner_id===SHARED.uid)myNotes[r.note_key]=r;});
+    var ln={};try{ln=JSON.parse(localStorage.getItem('eduLabNotes')||'{}');}catch(e){}
+    Object.keys(ln).forEach(function(k){
+      var n=ln[k];
+      if(!n||!n.text||!n.text.trim()) return;
+      var own=myNotes[k];
+      if(!own){
+        cloud.database.from('edu_notes').insert({note_key:k,title:n.title||k,content:n.text,owner_name:SHARED.uname||null}).then(function(r){
+          if(!r.error&&r.data&&r.data[0]) SHARED.notes.unshift(r.data[0]);
+        }).catch(function(e){});
+      }else if((n.ts||0)>(new Date(own.updated_at).getTime()||0)){
+        cloud.database.from('edu_notes').update({title:n.title||k,content:n.text,updated_at:new Date().toISOString()}).eq('id',own.id).then(function(r){
+          if(!r.error&&r.data&&r.data[0]) Object.assign(own,r.data[0]);
+        }).catch(function(e){});
+      }
+    });
+    SHARED.stars=new Set(SHARED.starRows.map(function(r){return String(r.item_key);}));
+  }
+  SHARED.toggleStar=async function(k){
+    if(!cloud||!session) return false;
+    var mine=SHARED.starRows.find(function(r){return SHARED.uid&&r.owner_id===SHARED.uid&&String(r.item_key)===k;});
+    var r;
+    if(mine){
+      r=await cloud.database.from('edu_stars').delete().eq('id',mine.id).select();
+      if(r.error||!r.data||!r.data.length) return false;
+      SHARED.starRows=SHARED.starRows.filter(function(x){return x.id!==mine.id;});
+    }else{
+      r=await cloud.database.from('edu_stars').insert({item_key:k,owner_name:SHARED.uname||null}).select();
+      if(r.error||!r.data||!r.data.length) return false;
+      SHARED.starRows.push(r.data[0]);
+    }
+    SHARED.stars=new Set(SHARED.starRows.map(function(x){return String(x.item_key);}));
+    return true;
+  };
+  SHARED.saveNote=async function(k,title,text){
+    if(!cloud||!session) return false;
+    var own=SHARED.notes.find(function(r){return SHARED.uid&&r.owner_id===SHARED.uid&&r.note_key===k;});
+    var r;
+    if(own){
+      r=await cloud.database.from('edu_notes').update({title:title,content:text,updated_at:new Date().toISOString()}).eq('id',own.id).select();
+      if(r.error||!r.data||!r.data.length) return false;
+      Object.assign(own,r.data[0]);
+    }else{
+      r=await cloud.database.from('edu_notes').insert({note_key:k,title:title,content:text,owner_name:SHARED.uname||null}).select();
+      if(r.error||!r.data||!r.data.length) return false;
+      SHARED.notes.unshift(r.data[0]);
+    }
+    return true;
+  };
+  SHARED.deleteNote=async function(id){
+    if(!cloud||!session) return false;
+    var r=await cloud.database.from('edu_notes').delete().eq('id',id).select();
+    if(r.error||!r.data||!r.data.length) return false;
+    SHARED.notes=SHARED.notes.filter(function(x){return x.id!==id;});
+    return true;
+  };
+  /* AI 分析结果团队共享：登录成员都能看到彼此的分析报告 */
+  SHARED.saveAIResult=async function(key,title,content){
+    if(!cloud||!session||!content) return false;
+    var own=SHARED.aiResults.find(function(r){return SHARED.uid&&r.owner_id===SHARED.uid&&r.result_key===key;});
+    var r;
+    if(own){
+      r=await cloud.database.from('edu_ai_results').update({title:title,content:content,updated_at:new Date().toISOString()}).eq('id',own.id).select();
+      if(r.error||!r.data||!r.data.length) return false;
+      Object.assign(own,r.data[0]);
+    }else{
+      r=await cloud.database.from('edu_ai_results').insert({result_key:key,title:title,content:content,owner_name:SHARED.uname||null}).select();
+      if(r.error||!r.data||!r.data.length) return false;
+      SHARED.aiResults.unshift(r.data[0]);
+    }
+    return true;
+  };
+  /* 归档云端备份：登录用户访问时，若最新期次尚未备份则自动存一份快照 */
+  SHARED.ensureBackup=async function(){
+    if(!cloud||!session) return false;
+    var iss=(window.ARCHIVE||[])[0];
+    if(!iss||!iss.date) return false;
+    var d=String(iss.date);
+    if(SHARED.backups.some(function(r){return String(r.issue_date)===d;})) return false;
+    try{
+      var r=await cloud.database.from('edu_backup').insert({issue_date:d,payload:JSON.stringify(window.ARCHIVE),owner_name:SHARED.uname||null}).select();
+      if(!r.error&&r.data&&r.data[0]){SHARED.backups.unshift(r.data[0]);console.info('[教育拾光] 归档已自动备份到云端（'+d+'）');return true;}
+    }catch(e){}
+    return false;
+  };
+
+  /* ---- 模型列表 ---- */
+  async function loadModels(){
+    if(modelsLoaded) return true;
+    try{
+      var list=await cloud.llm.models.list();
+      models=(list||[]).filter(function(m){return m.disabled!==true&&m.enabled!==false;});
+      modelsLoaded=true;
+      if(!models.length) return false;
+      modelId=models[0].id;
+      return true;
+    }catch(e){return false;}
+  }
+  function modelSelect(){
+    if(!models.length) return '';
+    return '<select id="aiModel" style="font-size:12.5px;padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--ink);">'
+      +models.map(function(m){return '<option value="'+esc(m.id)+'"'+(m.id===modelId?' selected':'')+'>'+esc(m.name||m.id)+'</option>';}).join('')
+      +'</select>';
+  }
+
+  /* ---- 面板渲染 ---- */
+  function refreshAI(){
+    var box=panel();if(!box) return;
+    if(!cloud){box.innerHTML='<div style="font-size:13px;color:var(--muted);">AI 组件加载失败（可能是网络原因），请刷新页面重试。</div>';return;}
+    var head='';
+    if(!session){
+      box.innerHTML='<div class="at">AI 深度分析</div>'
+        +'<div style="font-size:13.5px;color:#45524c;line-height:1.9;">AI 归纳分析由云端大模型提供，需先验证身份后使用。</div>'
+        +'<div class="ask-actions"><button class="btn-main" id="aiLogin">使用 WorkBuddy 登录</button></div>'
+        +'<div style="font-size:12px;color:var(--muted);margin-top:8px;">登录后可使用 AI 分析，星标与思考笔记也会团队共享（登录成员均可见）；分析消耗本应用配额。</div>';
+      document.getElementById('aiLogin').addEventListener('click',login);
+      return;
+    }
+    var name=(session.user&&(session.user.name||session.user.email))||'已登录';
+    head='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">'
+      +'<span style="font-size:12.5px;color:var(--muted);">'+esc(name)+'</span>'
+      +modelSelect()
+      +'<button class="btn-ghost" id="aiLogout" style="font-size:12px;padding:5px 14px;">退出</button></div>';
+    var body='';
+    if(curAI){
+      var rec=AI[curAI.key];
+      body+='<div class="at" style="border-bottom:none;margin-bottom:4px;">AI 深度分析 ｜ '+esc(curAI.title)+'</div>';
+      if(rec&&rec.text){
+        body+='<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">上次分析：'+new Date(rec.ts).toLocaleString('zh-CN')+'</div>';
+        body+='<div class="ai-out" id="aiOut">'+esc(rec.text)+'</div>';
+        body+='<div class="ask-actions"><button class="btn-ghost" id="aiRedo">重新分析</button></div>';
+        body+='<div style="margin-top:14px;font-size:12.5px;color:var(--muted);">继续追问：</div>'
+          +'<div style="display:flex;gap:8px;margin-top:6px;"><input id="aiAsk" placeholder="例如：这些做法对我最大的启发是什么？"'
+          +' style="flex:1;font-size:13px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--paper);color:var(--ink);font-family:inherit;">'
+          +'<button class="btn-main" id="aiSend">发送</button></div>';
+        var hist=(rec.history||[]).slice(2);
+        if(hist.length){
+          body+='<div style="margin-top:14px;font-size:12.5px;color:var(--muted);">历史追问：</div>';
+          hist.forEach(function(m){
+            if(m.role==='user') body+='<div class="q" style="margin-top:8px;">'+esc(m.content)+'</div>';
+            else body+='<div class="ai-out" style="margin-top:6px;max-height:240px;">'+esc(m.content)+'</div>';
+          });
+        }
+      }else{
+        body+='<div style="font-size:13.5px;color:#45524c;">已就绪：基于当前归档中与「'+esc(curAI.title)+'」相关的 '+curAI.arts.length+' 篇文章做 AI 串联分析。</div>'
+          +'<div class="ask-actions"><button class="btn-main" id="aiGo">开始分析</button></div>';
+      }
+    }else{
+      body='<div style="font-size:13px;color:var(--muted);">点击上方任意主题或研究点的「AI 串联分析」按钮开始；分析为流式输出，可中途停止。</div>';
+      if(SHARED.ready&&SHARED.aiResults.length){
+        body+='<div style="margin-top:18px;"><div style="font-size:13px;font-weight:700;color:var(--green-deep);margin-bottom:8px;">团队 AI 分析库（'+SHARED.aiResults.length+' 份 · 登录成员均可见，点击展开）</div>';
+        SHARED.aiResults.forEach(function(r,i){
+          body+='<div class="note-item ai-share" data-i="'+i+'" style="cursor:pointer;">'
+            +'<div class="nt"><b>'+esc(r.title||r.result_key)+'</b>'
+            +'<span style="color:var(--gold);font-size:11px;">'+esc(r.owner_name||'成员')+'</span>'
+            +'<span>'+new Date(r.updated_at).toLocaleDateString('zh-CN')+'</span></div>'
+            +'<div class="ai-out" style="display:none;margin-top:6px;max-height:320px;">'+esc(r.content)+'</div></div>';
+        });
+        body+='</div>';
+      }
+    }
+    box.innerHTML=head+body;
+    box.querySelectorAll('.ai-share').forEach(function(el){
+      el.addEventListener('click',function(){
+        var o=el.querySelector('.ai-out');
+        if(o) o.style.display=o.style.display==='none'?'':'none';
+      });
+    });
+    var lo=document.getElementById('aiLogout');
+    if(lo) lo.addEventListener('click',logout);
+    var go=document.getElementById('aiGo');
+    if(go) go.addEventListener('click',function(){runAI(false);});
+    var rd=document.getElementById('aiRedo');
+    if(rd) rd.addEventListener('click',function(){runAI(true);});
+    var se=document.getElementById('aiSend');
+    if(se) se.addEventListener('click',chatSend);
+    var inp=document.getElementById('aiAsk');
+    if(inp) inp.addEventListener('keydown',function(e){if(e.key==='Enter')chatSend();});
+    var ms=document.getElementById('aiModel');
+    if(ms) ms.addEventListener('change',function(){modelId=ms.value;});
+  }
+  function aiError(e){
+    var code=(e&&e.error&&e.error.code)||'';
+    var msg=(e&&e.error&&e.error.message)||e.message||'未知错误';
+    if(code==='login_required'){session=null;refreshAI();return '需要登录，请先登录后重试。';}
+    if(code==='capability_disabled') return 'AI 能力未开启：请在 WorkBuddy 控制台开启后再试。';
+    if(code==='model_not_granted') return '所选模型未开放：请更换模型后重试。';
+    if(code.indexOf('quota_')===0) return '积分或配额受限：'+msg;
+    if(code.indexOf('gateway_')===0||code.indexOf('model_')===0) return '模型服务暂时不可用，请稍后重试。'+(msg?'（'+msg+'）':'');
+    return '分析失败：'+msg;
+  }
+
+  /* ---- AI 串联分析 ---- */
+  function buildUserMsg(){
+    var mats=curAI.arts.map(function(a,i){
+      return (i+1)+'. 《'+a.t+'》（'+a.s+'）'+String(a.a||'');
+    }).join('\n');
+    return '【分析对象】'+curAI.title+'\n\n【文章材料】\n'+mats
+      +'\n\n请基于以上材料完成：1)共性归纳（这些做法共同指向什么）；2)差异与张力（做法之间的重要分歧或互补）；3)三个可研究点（各配一句理由，表述成可直接使用的课题子问题）；4)三个"给你的追问"（针对我可能的思考盲区）。';
+  }
+  async function runAI(force){
+    if(busy||!curAI||!session) return;
+    if(!await loadModels()){alert('暂无可用模型，请稍后重试。');return;}
+    if(Date.now()-lastCall<4000){alert('操作太快了，稍等几秒再试。');return;}
+    lastCall=Date.now();
+    busy=true;ctrl=new AbortController();
+    var box=panel();
+    var rec=AI[curAI.key]||{};
+    if(force||!rec.text){
+      rec={title:curAI.title,ts:Date.now(),text:'',history:[]};
+      AI[curAI.key]=rec;
+      box.querySelectorAll('.ask-actions,.ai-out').forEach(function(el){el.remove();});
+      var out=document.createElement('div');
+      out.className='ai-out';out.id='aiOut';
+      box.appendChild(out);
+      var stop=document.createElement('button');
+      stop.className='btn-ghost';stop.textContent='停止';stop.style.marginTop='8px';
+      box.appendChild(stop);
+      stop.addEventListener('click',function(){ctrl.abort();});
+      var userMsg=buildUserMsg();
+      rec.history=[{role:'user',content:userMsg},{role:'assistant',content:''}];
+      try{
+        for await(var chunk of cloud.llm.chat.completions.create({
+          model:modelId,stream:true,conversationId:convId(curAI.key),
+          messages:[{role:'system',content:SYSTEM},{role:'user',content:userMsg}],
+          signal:ctrl.signal})){
+          var d=chunk.choices[0]&&chunk.choices[0].delta;
+          if(d&&d.content){rec.text+=d.content;out.textContent=rec.text;out.scrollTop=out.scrollHeight;}
+        }
+        rec.ts=Date.now();saveAI();
+        var S=window.EDU_SHARED,k=curAI.key,ttl=curAI.title,txt=rec.text;
+        if(S&&S.saveAIResult) S.saveAIResult(k,ttl,txt).then(function(){if(!busy&&!curAI)refreshAI();});
+      }catch(e){
+        if(!rec.text){out.textContent=aiError(e);}
+        else{out.textContent+='\n\n（流中断，以上为已生成部分）';rec.ts=Date.now();saveAI();}
+      }
+      stop.remove();busy=false;
+    }
+    refreshAI();
+  }
+
+  /* ---- 继续追问（多轮对话） ---- */
+  async function chatSend(){
+    if(busy||!curAI||!session) return;
+    var inp=document.getElementById('aiAsk');
+    var q=inp&&inp.value.trim();
+    if(!q) return;
+    if(Date.now()-lastCall<4000){alert('操作太快了，稍等几秒再试。');return;}
+    lastCall=Date.now();
+    var rec=AI[curAI.key];
+    if(!rec||!rec.text){alert('请先完成一次分析，再继续追问。');return;}
+    busy=true;ctrl=new AbortController();
+    inp.value='';
+    var chat=document.createElement('div');
+    chat.innerHTML='<div class="q" style="margin-top:8px;">'+esc(q)+'</div><div class="ai-out" style="margin-top:6px;max-height:240px;"></div>';
+    panel().appendChild(chat);
+    var out=chat.querySelector('.ai-out');
+    var text='';
+    try{
+      var hist=(rec.history||[]).slice(-10);
+      for await(var chunk of cloud.llm.chat.completions.create({
+        model:modelId,stream:true,conversationId:convId(curAI.key),
+        messages:[{role:'system',content:SYSTEM}].concat(hist,[{role:'user',content:q}]),
+        signal:ctrl.signal})){
+        var d=chunk.choices[0]&&chunk.choices[0].delta;
+        if(d&&d.content){text+=d.content;out.textContent=text;out.scrollTop=out.scrollHeight;}
+      }
+      rec.history=(rec.history||[]).concat([{role:'user',content:q},{role:'assistant',content:text}]).slice(-12);
+      saveAI();
+    }catch(e){
+      if(!text) out.textContent=aiError(e);
+      else{out.textContent+='\n\n（流中断，以上为已生成部分）';
+        rec.history=(rec.history||[]).concat([{role:'user',content:q},{role:'assistant',content:text}]).slice(-12);saveAI();}
+    }
+    busy=false;
+  }
+
+  /* ---- 事件委托：AI 按钮 ---- */
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest('[data-ai]');
+    if(!btn) return;
+    if(!window.EDULAB) return;
+    var ctx=window.EDULAB.resolveCtx(btn.getAttribute('data-ai'));
+    if(!ctx){alert('未找到对应文章集合。');return;}
+    curAI={key:btn.getAttribute('data-ai'),title:ctx.title,arts:ctx.arts};
+    refreshAI();
+    panel().scrollIntoView({behavior:'smooth',block:'center'});
+  });
+
+  /* 团队共享数据变化（含他人新增的 AI 分析）时刷新面板 */
+  document.addEventListener('eduSharedChanged',function(){
+    if(!busy&&!curAI&&session) refreshAI();
+  });
+
+  restoreAuth();
+})();
+</script>
+</body>
+</html>

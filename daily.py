@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+每日教育资讯云端流水线（教育拾光 · 教研助手）
+================================================
+每天由 GitHub Actions 定时触发，做三件事：
+  1. 用 Gemini（带 Google 联网搜索）检索并生成当日 10 篇教育资讯
+  2. 把新期次合并进 data.js（保留全部历史期次），同时刷新针对性追问
+  3. 把当日资讯推送到企业微信群机器人
+
+环境变量（在 GitHub 仓库 Settings → Secrets 里配置，切勿写进代码）：
+  GEMINI_KEY      Google AI Studio 的 API key
+  WECHAT_WEBHOOK  企业微信群机器人 Webhook URL
+
+设计原则：
+  - 只用 Python 标准库，GitHub Actions 无需 pip install，减少故障点
+  - 对 Gemini API 的 key 格式与端点做兼容（新 key 可能是 AQ. 开头的授权 key）
+  - 全程详细日志，便于在 Actions 运行记录里排错
+  - 任一环节失败都有明确报错，不会静默写入坏数据
+"""
+
+import os
+import re
+import json
+import sys
+import urllib.request
+import urllib.error
+from datetime import datetime, timedelta, timezone
+
+# ---------------------------------------------------------------- 配置
+DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.js")
+WECHAT_WEBHOOK = os.environ.get("WECHAT_WEBHOOK", "").strip()
+GEMINI_KEY = os.environ.get("GEMINI_KEY", "").strip()
+
+# 归档网页（推送文末固定放这一条链接；企业微信里可点击）
+ARCHIVE_URL = "https://edu-news-archive.app.workbuddy.host/?sharecode=VIF2HNKSD7"
+
+# Gemini 模型候选（按优先级，逐个尝试直到成功）
+MODELS = ["gemini-2.5-flash", "gemini-3.8-flash", "gemini-2.5-flash-lite"]
+
+WEEK_CN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+
+
+def log(msg):
+    print("[%s] %s" % (datetime.now().strftime("%H:%M:%S"), msg), flush=True)
+
+
+# ---------------------------------------------------------------- 工具：HTTP
+def http_post(url, payload, headers, timeout=90):
+    """标准库 POST，返回 (status, body_text)。"""
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = dict(headers)
+    headers.setdefault("Content-Type", "application/json; charset=utf-8")
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+    except Exception as e:
+        return 0, "EXCEPTION: %s" % e
+
+
+# ---------------------------------------------------------------- 读取 data.js
+def _extract_balanced(text, start_idx, open_ch, close_ch):
+    """从 start_idx 处的 open_ch 开始，按括号配对提取一段完整内容（含首尾括号）。"""
+    depth = 0
+    in_str = False
+    esc = False
+    for i in range(start_idx, len(text)):
+        c = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            continue
+        if c == '"':
+            in_str = True
+        elif c == open_ch:
+            depth += 1
+        elif c == close_ch:
+            depth -= 1
+            if depth == 0:
+                return text[start_idx:i + 1]
+    raise ValueError("括号未闭合：%s" % open_ch)
+
+
+def load_data():
+    """读取 data.js，返回 (archive_list, questions_dict)。"""
+    with open(DATA_FILE, "r", encoding="utf-8") as f:
+        text = f.read()
+
+    m_arch = re.search(r"window\.ARCHIVE\s*=\s*\[", text)
+    m_q = re.search(r"window\.EDU_QUESTIONS\s*=\s*\{", text)
+    if not m_arch or not m_q:
+        raise ValueError("data.js 中未找到 window.ARCHIVE 或 window.EDU_QUESTIONS")
+
+    arch_json = _extract_balanced(text, m_arch.end() - 1, "[", "]")
+    q_json = _extract_balanced(text, m_q.end() - 1, "{", "}")
+    archive = json.loads(arch_json)
+    questions = json.loads(q_json)
+    log("已读取 data.js：%d 个历史期次，%d 个主题问题库" % (len(archive), len(questions)))
+    return archive, questions
+
+
+def save_data(archive, questions):
+    """写回 data.js，保持与原格式一致（ARCHIVE 在前，EDU_QUESTIONS 在后）。"""
+    header = ("// 教育资讯归档数据 —— window.ARCHIVE 数组，最新期次在数组最前面\n"
+              "// 每条期次字段：date / label / lead / trend / cat1 / cat2\n"
+              "// 每篇文章字段：t（标题）/ s（来源·日期）/ a（摘要）/ u（链接）/ th（主题标签数组）\n"
+              "// 由 GitHub Actions 云端流水线每日自动更新\n")
+    body = ("window.ARCHIVE = " + json.dumps(archive, ensure_ascii=False, indent=2) + ";\n\n"
+            "// window.EDU_QUESTIONS：按主题存放的针对性教研追问（由 AI 根据最新内容刷新）\n"
+            "// 主题标签由每日自动化 AI 动态打标，遇新方向自动新增主题类别\n"
+            "window.EDU_QUESTIONS = " + json.dumps(questions, ensure_ascii=False, indent=2) + ";\n")
+    with open(DATA_FILE, "w", encoding="utf-8", newline="\n") as f:
+        f.write(header + body)
+    log("已写回 data.js：%d 个期次" % len(archive))
+
+
+# ---------------------------------------------------------------- 构造 prompt
+def build_prompt(archive, today_cn):
+    """把用户的全部内容规则浓缩成一条 prompt，交给 Gemini 联网检索并生成。"""
+    # 历史标题清单（用于去重）
+    history = []
+    for iss in archive[:6]:
+        for cat in ("cat1", "cat2"):
+            for art in iss.get(cat, []):
+                history.append(art.get("t", ""))
+    hist_text = "\n".join("- " + t for t in history[:60]) if history else "（无历史）"
+
+    # 已有主题名（用于聚类）
+    themes = sorted(set(
+        t for iss in archive for cat in ("cat1", "cat2")
+        for art in iss.get(cat, []) for t in art.get("th", [])
+    ))
+
+    return """你是「教育拾光 · 教研助手」的每日资讯编辑。今天是 %s。请联网检索真实的 education 资讯，生成今天的一期内容。
+
+【联网检索要求】使用你的 Google 搜索能力检索真实存在的文章，优先中文来源。不得编造标题、链接或事实。每篇必须给出真实可访问的 URL（优先 mp.weixin.qq.com 公众号原文、教育部门/高校官网、知网万方题录页、主流教育媒体）。若某条找不到真实链接，换一条能找到的，绝不编造。
+
+【数量与分类】共 10 篇，两类各 5 篇：
+- 第一类 教育实践前沿（5篇）：K12课堂改革、PBL/跨学科/研学、AI+教育/数字化、五育并举/德育创新；其中至少 2 篇是教育论坛/会议/讲座/专家发言类（要点明谁主办、核心观点）。
+- 第二类 课题研究（5篇）：归属课题「儿童友好社区建设视域下小型人文场馆的课程开发与共享实践研究——以红领巾邮局为例」。①课题方向约3篇：儿童友好社区、小型人文场馆课程、馆校合作、红领巾邮局/少年邮局/邮文化、儿童参与社区治理、跨区域合作、协同育人、在地化资源；②全学科阅读约2篇：全学科阅读、书香校园、整本书阅读、阅读推广实践。两类方向每天都要有。
+
+【来源约束】
+- 两类中每类各含 1-2 篇微信公众号文章（mp.weixin.qq.com），来源标注格式「XX公众号·日期」。
+- 第二类可含 0-2 篇知网/万方期刊论文，来源标注「《期刊名》年份·期刊论文」，链接指向公开题录/摘要页。
+- 网页新闻来源标注「媒体名·日期」。
+- 不要 10 篇全是网页新闻。
+
+【与历史去重】以下标题已收录过，不要重复：
+%s
+
+【每篇文章字段】
+- t：标题
+- s：来源·日期（按上面的格式）
+- a：核心摘要 2 句（是什么/谁讲了什么、亮点、可借鉴之处），简体中文、精炼
+- u：原文链接（真实完整 URL）
+- th：主题标签数组，1-3 个。优先从已有主题名中选：%s。确实属于新方向才新建主题名（4-12字名词短语），否则用「综合视野」。
+
+【期次字段】
+- date：以「%s」开头（同日第二期加「晚间」）
+- label：简短形式（如「12月7日」）
+- lead：今日看点，2-3 句，提炼当天最值得关注的亮点及内在关联，须呼应具体文章
+- trend：趋势小结，2-3 句，归纳当天文章反映的趋势动向，须呼应具体文章
+- cat1：第一类5篇的数组
+- cat2：第二类5篇的数组
+
+【追问刷新】对当天有新文章的主题，基于该主题全部文章生成 3-6 条针对性追问：必须引用具体案例细节做对照/迁移/批判性设问，紧扣红领巾邮局、小型人文场馆课程、儿童参与、全学科阅读、跨区域合作、协同育人、在地化资源，禁止空泛套话。
+
+【输出格式】只输出一个 JSON 对象，不要任何解释文字、不要 markdown 代码围栏。结构如下：
+{
+  "issue": {"date": "...", "label": "...", "lead": "...", "trend": "...", "cat1": [...], "cat2": [...]},
+  "questions": {"主题名": ["追问1", "追问2"], ...}
+}
+questions 里只需给出当天有新文章的主题（会覆盖同名旧主题），其余主题不用重复。""" % (today_cn, hist_text, "、".join(themes) or "（暂无）", today_cn)
+
+
+# ---------------------------------------------------------------- Gemini 调用
+def _gemini_try(model, key_header_mode, use_search, prompt):
+    """一次尝试：指定模型 + key 传递方式 + 是否联网搜索。返回文本或抛异常。"""
+    url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model
+    if key_header_mode == "x-goog-api-key":
+        headers = {"x-goog-api-key": GEMINI_KEY}
+    else:  # 新版授权 key 可能走 Bearer
+        headers = {"Authorization": "Bearer " + GEMINI_KEY}
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.7, "maxOutputTokens": 8192},
+    }
+    if use_search:
+        body["tools"] = [{"google_search": {}}]
+    status, text = http_post(url, body, headers, timeout=120)
+    if status != 200:
+        raise RuntimeError("HTTP %s: %s" % (status, text[:300]))
+    obj = json.loads(text)
+    candidates = obj.get("candidates", [])
+    if not candidates:
+        raise RuntimeError("无 candidates：%s" % text[:300])
+    parts = candidates[0].get("content", {}).get("parts", [])
+    out = "".join(p.get("text", "") for p in parts if "text" in p)
+    if not out:
+        raise RuntimeError("空输出：%s" % text[:300])
+    return out
+
+
+def call_gemini(prompt):
+    """依次尝试各种组合，返回生成文本；全部失败则抛异常。"""
+    attempts = []
+    # 优先：x-goog-api-key + 联网搜索，逐模型尝试
+    for m in MODELS:
+        attempts.append((m, "x-goog-api-key", True))
+        attempts.append((m, "x-goog-api-key", False))
+    # 再试 Bearer 方式
+    for m in MODELS[:2]:
+        attempts.append((m, "bearer", True))
+        attempts.append((m, "bearer", False))
+
+    last_err = None
+    for model, kh, search in attempts:
+        tag = "%s / %s / search=%s" % (model, kh, search)
+        try:
+            log("调用 Gemini：%s ..." % tag)
+            out = _gemini_try(model, kh, search, prompt)
+            log("调用成功：%s（输出 %d 字）" % (tag, len(out)))
+            return out
+        except Exception as e:
+            last_err = e
+            log("失败：%s -> %s" % (tag, str(e)[:200]))
+    raise RuntimeError("Gemini 全部尝试失败，最后错误：%s" % last_err)
+
+
+# ---------------------------------------------------------------- 解析生成结果
+def parse_generation(text):
+    """从模型输出里稳健提取 JSON 对象。"""
+    s = text.strip()
+    # 去掉 markdown 围栏
+    s = re.sub(r"^```(?:json)?\s*", "", s)
+    s = re.sub(r"\s*```$", "", s)
+    # 找第一个 { 到最后一个 }
+    start = s.find("{")
+    end = s.rfind("}")
+    if start < 0 or end < 0:
+        raise ValueError("输出中未找到 JSON 对象：%s" % s[:200])
+    obj = json.loads(s[start:end + 1])
+    if "issue" not in obj or "cat1" not in obj["issue"] or "cat2" not in obj["issue"]:
+        raise ValueError("JSON 缺少 issue.cat1/cat2：%s" % str(obj)[:200])
+    return obj
+
+
+def validate_issue(issue):
+    """基本校验，防止坏数据入库。"""
+    for cat in ("cat1", "cat2"):
+        arts = issue.get(cat, [])
+        if len(arts) != 5:
+            log("警告：%s 篇数为 %d（期望5），仍继续" % (cat, len(arts)))
+        for a in arts:
+            for k in ("t", "s", "a", "u"):
+                if not a.get(k):
+                    raise ValueError("文章缺少字段 %s：%s" % (k, a.get("t", "?")))
+            if not isinstance(a.get("th", []), list):
+                raise ValueError("th 必须是数组：%s" % a.get("t"))
+
+
+# ---------------------------------------------------------------- 企业微信推送
+def build_push_text(issue):
+    """生成企业微信文本（尽量精简，控制在 2048 字节内）。"""
+    d = issue["date"]
+    lines = ["【教育拾光 · 教研助手】%s 今日教育资讯 10 篇" % d, ""]
+    lines.append("━━ 第一类 · 教育实践前沿 ━━")
+    for i, a in enumerate(issue["cat1"], 1):
+        lines.append("%d. %s" % (i, a["t"]))
+        lines.append("   %s" % a["s"])
+        lines.append("   %s" % a["a"])
+    lines.append("")
+    lines.append("━━ 第二类 · 课题研究 ━━")
+    for i, a in enumerate(issue["cat2"], 1):
+        lines.append("%d. %s" % (i, a["t"]))
+        lines.append("   %s" % a["s"])
+        lines.append("   %s" % a["a"])
+    lines.append("")
+    lines.append("（原文链接见归档网页）")
+    lines.append("")
+    lines.append("归档网页：")
+    lines.append(ARCHIVE_URL)
+    text = "\n".join(lines)
+
+    # 企业微信 text 限制约 2048 字节，超了就把摘要压到第一句
+    if len(text.encode("utf-8")) > 2000:
+        log("推送文本超长，压缩摘要为第一句")
+        lines = ["【教育拾光 · 教研助手】%s 今日教育资讯 10 篇" % d, ""]
+        lines.append("━━ 第一类 · 教育实践前沿 ━━")
+        for i, a in enumerate(issue["cat1"], 1):
+            first = re.split(r"[。！？]", a["a"])[0]
+            lines.append("%d. %s\n   %s\n   %s。" % (i, a["t"], a["s"], first))
+        lines.append("")
+        lines.append("━━ 第二类 · 课题研究 ━━")
+        for i, a in enumerate(issue["cat2"], 1):
+            first = re.split(r"[。！？]", a["a"])[0]
+            lines.append("%d. %s\n   %s\n   %s。" % (i, a["t"], a["s"], first))
+        lines += ["", "（原文链接见归档网页）", "", "归档网页：", ARCHIVE_URL]
+        text = "\n".join(lines)
+    return text
+
+
+def push_wechat(issue):
+    if not WECHAT_WEBHOOK:
+        log("未配置 WECHAT_WEBHOOK，跳过推送")
+        return False
+    text = build_push_text(issue)
+    log("推送文本 %d 字节" % len(text.encode("utf-8")))
+    status, body = http_post(WECHAT_WEBHOOK,
+                             {"msgtype": "text", "text": {"content": text}},
+                             {}, timeout=30)
+    log("企业微信返回 HTTP %s: %s" % (status, body[:200]))
+    try:
+        ok = json.loads(body).get("errcode") == 0
+    except Exception:
+        ok = False
+    if not ok:
+        raise RuntimeError("企业微信推送失败：%s" % body[:200])
+    log("已推送到企业微信群（单条消息）")
+    return True
+
+
+# ---------------------------------------------------------------- 主流程
+def main():
+    log("=== 每日教育资讯云端流水线开始 ===")
+    if not GEMINI_KEY:
+        log("致命错误：未配置 GEMINI_KEY")
+        sys.exit(1)
+
+    now = datetime.now(timezone(timedelta(hours=8)))
+    today_cn = "%d年%d月%d日（%s）" % (now.year, now.month, now.day, WEEK_CN[now.weekday()])
+    label = "%d月%d日" % (now.month, now.day)
+    log("今天：%s" % today_cn)
+
+    archive, questions = load_data()
+
+    prompt = build_prompt(archive, today_cn)
+    log("prompt 长度 %d 字" % len(prompt))
+
+    generated = call_gemini(prompt)
+    result = parse_generation(generated)
+
+    issue = result["issue"]
+    issue["date"] = issue.get("date", today_cn)
+    if not issue["date"].startswith("%d年%d月%d日" % (now.year, now.month, now.day)):
+        issue["date"] = today_cn
+    issue["label"] = label
+    validate_issue(issue)
+
+    # 合并：新期次插到最前，历史全保留
+    archive.insert(0, issue)
+    # 刷新针对性追问（同名主题整体覆盖）
+    for k, qs in result.get("questions", {}).items():
+        if isinstance(qs, list) and qs:
+            questions[k] = qs
+    save_data(archive, questions)
+
+    push_wechat(issue)
+    log("=== 完成 ===")
+
+
+if __name__ == "__main__":
+    main()
