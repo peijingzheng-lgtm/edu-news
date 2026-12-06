@@ -94,9 +94,11 @@ def google_news_rss(query, when='7d', n=12):
             link = grab(item, 'link')
             pub = grab(item, 'pubDate')
             src = ''
-            sm = re.search(r'<source[^>]*>(.*?)</source>', item, re.S)
+            src_url = ''
+            sm = re.search(r'<source[^>]*url="([^"]+)"[^>]*>(.*?)</source>', item, re.S)
             if sm:
-                src = re.sub(r'<[^>]+>', '', sm.group(1)).strip()
+                src_url = sm.group(1).strip()
+                src = re.sub(r'<[^>]+>', '', sm.group(2)).strip()
             if title and link.startswith('http'):
                 title = title.split(' - ')[0].strip()  # Google News 标题常带“ - 来源”后缀
                 d = ''
@@ -105,7 +107,7 @@ def google_news_rss(query, when='7d', n=12):
                     MON = {'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
                            'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12}
                     d = '%s年%s月%s日' % (dm.group(3), MON.get(dm.group(2), '?'), dm.group(1))
-                out.append({'uri': link, 'title': title, 'src': src, 'pub': d})
+                out.append({'uri': link, 'title': title, 'src': src, 'src_url': src_url, 'pub': d})
         return out[:n]
     except Exception as e:
         log('GNRSS 失败 [%s]: %s' % (query[:16], str(e)[:100]))
@@ -148,24 +150,39 @@ def is_probably_edu(title):
     return any(k in title for k in EDU_HINTS)
 
 
-def resolve_gnews_to_original(url, title):
-    """Google News 跳转链接 → 真实原文 URL（Bing 按标题搜，标题高度相似才采纳）。
-    跳转链接国内访问不了，须换成原文直链；但绝不能换成无关页面——
-    搜到的结果与原标题中文字符交集不足时，保留跳转链接兜底。"""
+def resolve_gnews_to_original(url, title, src_url=''):
+    """Google News 跳转链接 → 真实原文 URL。
+    优先用 RSS 自带的原文站点域名做 site: 限定搜索（精准命中同一站点内的原文），
+    失败再按标题全网搜；两步都有相似度校验，绝不换成无关页面；实在找不到保留跳转链接。"""
     if 'news.google.com' not in url:
         return url
     t_chars = set(c for c in title if '\u4e00' <= c <= '\u9fff')
     if not t_chars:
         return url
+
+    def similar(cand_title):
+        return len(t_chars & set(c for c in (cand_title or '') if '\u4e00' <= c <= '\u9fff'))
+
+    threshold = max(3, len(t_chars) // 4)
     try:
+        # 第一步：site: 限定原文站点
+        if src_url:
+            dom = urllib.parse.urlparse(src_url).netloc
+            if dom:
+                for r in bing_search('site:%s %s' % (dom, title[:24]), n=5):
+                    if 'news.google.com' in r['uri'] or is_junk_url(r['uri']):
+                        continue
+                    if similar(r.get('title', '')) >= threshold:
+                        return r['uri']
+        # 第二步：全网按标题搜
         best, best_score = None, 0
         for r in bing_search(title, n=8):
             if 'news.google.com' in r['uri'] or is_junk_url(r['uri']):
                 continue
-            score = len(t_chars & set(c for c in r.get('title', '') if '\u4e00' <= c <= '\u9fff'))
+            score = similar(r.get('title', ''))
             if score > best_score:
                 best_score, best = score, r['uri']
-        if best and best_score >= max(3, len(t_chars) // 4):
+        if best and best_score >= threshold:
             return best
     except Exception:
         pass
@@ -672,9 +689,15 @@ def main():
     fix_links_with_sources(issue, pool)
     drop_fake_articles(issue, pool)
     # Google News 跳转链接 → 真实原文直链（国内可直接访问）
+    def find_src_url(t):
+        for s in pool:
+            st = s.get('title', '')
+            if st and (st in t or t in st):
+                return s.get('src_url', '')
+        return ''
     for cat in ("cat1", "cat2"):
         for art in issue.get(cat, []):
-            art["u"] = resolve_gnews_to_original(art.get("u", ""), art.get("t", ""))
+            art["u"] = resolve_gnews_to_original(art.get("u", ""), art.get("t", ""), find_src_url(art.get("t", "")))
     validate_issue(issue)
 
     # 合并：新期次插到最前，历史全保留
