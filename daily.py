@@ -632,6 +632,130 @@ def drop_fake_articles(issue, pool):
         dropped + len(issue.get("cat1", [])) + len(issue.get("cat2", []))))
 
 
+# ---------------------------------------------------------------- 篇数不足自动补满
+TARGET_TOTAL = 10
+CAT1_THEMES = ("项目化学习与综合实践", "AI与数字化", "五育并举")
+CAT2_THEMES = ("少年邮局与邮文化", "场馆课程与馆校合作", "儿童友好与儿童参与",
+               "全学科阅读与书香校园", "跨区域合作", "在地化资源")
+
+
+def build_topup_prompt(need, issue, pool, today_cn):
+    """构造补写 prompt：只要 need 篇，排除已选用 URL，规则与主 prompt 一致。"""
+    used_urls = []
+    used_titles = []
+    for cat in ("cat1", "cat2"):
+        for art in issue.get(cat, []):
+            used_urls.append(art.get("u", ""))
+            used_titles.append(art.get("t", ""))
+    used_set = set(u for u in used_urls if u)
+    # 排除已用 URL 后的剩余来源池
+    rest = [s for s in pool if s.get("uri") not in used_set]
+    pool_lines = []
+    for i, s in enumerate(rest[:60], 1):
+        meta = s.get('src') or ''
+        if s.get('pub'):
+            meta += (' ' if meta else '') + s['pub']
+        pool_lines.append('%d. %s [%s] | %s' % (i, s.get('title', '')[:60], meta or '来源未知', s['uri']))
+    pool_text = "\n".join(pool_lines) if pool_lines else "（无剩余可用来源）"
+    used_text = "\n".join("- " + u for u in used_urls if u)
+
+    return """你是「教育拾光 · 教研助手」的每日资讯编辑。今天是 %s。今天的内容已选好，还差 %d 篇补满 10 篇，请从下方【真实检索结果池】中挑选文章补齐。
+
+【选择铁律·最高优先级】
+1. 每篇文章的 u 字段必须从池子里【原样复制】对应 URL，一字不改，禁止编造、拼接或改写；
+2. 禁止使用池子之外的文章；
+3. 严禁与【已选用 URL 清单】中的任何一篇重复（同一事件不同媒体的报道也算重复）；
+4. 只能选【具体的一篇文章】，严禁首页/门户/百科/下载站等非文章页面；
+5. 每篇必须与教育主题直接相关，无关内容严禁选用；池子中对口的不足 %d 篇就只输出实际数量，绝不凑数。
+
+【真实检索结果池】
+%s
+
+【已选用 URL 清单（禁止重复）】
+%s
+
+【数量】只输出 %d 篇，两类都可以有。
+
+【每篇文章字段】
+- t：标题；- s：来源·日期（「媒体名·日期」格式，日期尽量具体）；
+- a：核心摘要 2 句（是什么/亮点/可借鉴之处），简体中文；
+- u：原文链接（【原样复制】池中 URL）；
+- th：主题标签数组，1-2 个，第一个标签决定栏目归属，只能从以下清单选：
+  第一类：项目化学习与综合实践、AI与数字化、五育并举；
+  第二类：少年邮局与邮文化、场馆课程与馆校合作、儿童友好与儿童参与、全学科阅读与书香校园、跨区域合作、在地化资源。
+  禁止自创主题名或使用已废弃旧名。
+
+【输出格式】只输出一个 JSON 对象，不要解释文字、不要 markdown 围栏：
+{"issue": {"cat1": [...], "cat2": [...]}}""" % (
+        today_cn, need, need, pool_text, used_text or "（无）", need)
+
+
+def topup_issue(issue, pool, today_cn):
+    """生成篇数不足 10 时，用来源池定向补写。补写失败只记日志，不影响主流程。"""
+    for round_no in (1, 2):
+        total = len(issue.get("cat1", [])) + len(issue.get("cat2", []))
+        need = TARGET_TOTAL - total
+        if need <= 0:
+            return
+        log("当前仅 %d 篇（目标 %d），发起第 %d 轮定向补写（需 %d 篇）" % (total, TARGET_TOTAL, round_no, need))
+        try:
+            generated, _ = call_gemini(build_topup_prompt(need, issue, pool, today_cn))
+            result = parse_generation(generated)
+        except Exception as e:
+            log("补写第 %d 轮调用失败，放弃补写：%s" % (round_no, str(e)[:150]))
+            return
+        raw = []
+        for cat in ("cat1", "cat2"):
+            raw.extend(result.get("issue", {}).get(cat, []) or [])
+        if not raw:
+            log("补写第 %d 轮无有效产出，停止" % round_no)
+            return
+        # 复用主流程的链接修正与假链接过滤
+        tmp = {"cat1": raw, "cat2": []}
+        try:
+            fix_links_with_sources(tmp, pool)
+            drop_fake_articles(tmp, pool)
+        except Exception as e:
+            log("补写第 %d 轮链接处理异常，放弃：%s" % (round_no, str(e)[:120]))
+            return
+
+        def find_src_url(t):
+            for s in pool:
+                st = s.get('title', '')
+                if st and (st in t or t in st):
+                    return s.get('src_url', '')
+            return ''
+
+        used_urls = set(a.get("u", "") for cat in ("cat1", "cat2") for a in issue.get(cat, []))
+        used_titles = set(a.get("t", "") for cat in ("cat1", "cat2") for a in issue.get(cat, []))
+        added = 0
+        for art in tmp["cat1"]:
+            if len(issue["cat1"]) + len(issue["cat2"]) >= TARGET_TOTAL:
+                break
+            t, u = art.get("t", ""), art.get("u", "")
+            if not t or not u or u in used_urls or t in used_titles:
+                continue
+            th = art.get("th", [])
+            first = th[0] if th else ""
+            if first in CAT1_THEMES:
+                dest = "cat1"
+            elif first in CAT2_THEMES:
+                dest = "cat2"
+            else:
+                log("  丢弃主题不合规补篇：%s | th=%s" % (t[:28], first))
+                continue
+            # gnews 跳转链接 → 直链
+            art["u"] = resolve_gnews_to_original(u, t, find_src_url(t))
+            issue[dest].append(art)
+            used_urls.add(u)
+            used_titles.add(t)
+            added += 1
+        log("补写第 %d 轮新增 %d 篇，当前 %d 篇" % (round_no, added, len(issue["cat1"]) + len(issue["cat2"])))
+        if added == 0:
+            return
+    log("补写结束：当前共 %d 篇" % (len(issue["cat1"]) + len(issue["cat2"])))
+
+
 # ---------------------------------------------------------------- 企业微信推送
 def build_push_text(issue):
     """生成企业微信文本（尽量精简，控制在 2048 字节内）。"""
@@ -749,6 +873,10 @@ def main():
     for cat in ("cat1", "cat2"):
         for art in issue.get(cat, []):
             art["u"] = resolve_gnews_to_original(art.get("u", ""), art.get("t", ""), find_src_url(art.get("t", "")))
+    validate_issue(issue)
+
+    # 篇数不足 10：定向补写（失败不影响已有内容）
+    topup_issue(issue, pool, today_cn)
     validate_issue(issue)
 
     # 合并：同日期期次直接覆盖（避免同日多次运行堆叠重复期次），否则插到最前
