@@ -139,6 +139,8 @@
     display:flex;align-items:center;justify-content:center;}
   .item .body{padding-left:28px;}
   .item .t{font-weight:700;font-size:15px;line-height:1.65;color:var(--ink);transition:color .18s;}
+  .item .t a{color:inherit;text-decoration:none;}
+  .item .t a:hover{text-decoration:underline;color:var(--green-ink);}
   .item .s{font-size:12px;color:var(--muted);margin:5px 0 7px;display:flex;align-items:center;gap:6px;}
   .item .s::before{content:"";width:12px;height:1px;background:var(--gold);display:inline-block;}
   .item .a{font-size:13.5px;color:#46534d;}
@@ -437,8 +439,11 @@
   });
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
   function link(u){
-    if(!u) return '<span class="s">暂无公开链接</span>';
-    return '<a class="u" href="'+esc(u)+'" target="_blank" rel="noopener">阅读原文</a>';
+    return u?'':'<span class="s">暂无公开链接</span>';
+  }
+  function titleHTML(it){
+    if(it.u) return '<a href="'+esc(it.u)+'" target="_blank" rel="noopener">'+esc(it.t)+'</a>';
+    return esc(it.t);
   }
   function sec(title,items){
     if(!items||!items.length) return '';
@@ -451,11 +456,11 @@
     shown.forEach(function(it,i){
       var on=STARS.has(keyOf(it));
       h+='<div class="item"><span class="idx">'+(i+1)+'</span><div class="body">'
-        +'<div class="head"><div class="t">'+esc(it.t)+'</div>'
+        +'<div class="head"><div class="t">'+titleHTML(it)+'</div>'
         +'<button class="star-btn'+(on?' on':'')+'" data-k="'+esc(keyOf(it))+'" title="标记重要">'+(on?'★':'☆')+'</button></div>'
         +'<div class="s">'+esc(it.s)+'</div>'
         +'<div class="a">'+esc(it.a)+'</div>'
-        +'<div>'+link(it.u)+'</div></div></div>';
+        +link(it.u)+'</div></div>';
     });
     return h;
   }
@@ -879,8 +884,7 @@
       x.s.arts.forEach(function(a){
         var tt=a.it.u?'<a class="mt" href="'+esc(a.it.u)+'" target="_blank" rel="noopener">'+esc(a.it.t)+'↗</a>':'<span class="mt">'+esc(a.it.t)+'</span>';
         h+='<div class="mini-item">'+tt
-          +'<span class="ms">'+esc(a.label)+' · '+esc(a.it.s)+' · '+CATNAMES[a.cat]+'</span>'
-          +(a.it.u?'<a href="'+esc(a.it.u)+'" target="_blank" rel="noopener">原文↗</a>':'')+'</div>';
+          +'<span class="ms">'+esc(a.label)+' · '+esc(a.it.s)+' · '+CATNAMES[a.cat]+'</span></div>';
       });
       h+='<button class="ask-btn" data-ask="'+esc(x.th.id)+'">教研追问</button>'
         +'<button class="ask-btn" data-ai="theme:'+esc(x.th.id)+'" style="margin-left:8px;">AI 串联分析</button></div></div>';
@@ -996,8 +1000,7 @@
       groups[nm].forEach(function(a){
         var tt=a.it.u?'<a class="mt" href="'+esc(a.it.u)+'" target="_blank" rel="noopener">'+esc(a.it.t)+'↗</a>':'<span class="mt">'+esc(a.it.t)+'</span>';
         h+='<div class="mini-item">'+tt
-          +'<span class="ms">'+esc(a.date)+' · '+esc(a.it.s)+' · '+CATNAMES[a.cat]+'</span>'
-          +(a.it.u?'<a href="'+esc(a.it.u)+'" target="_blank" rel="noopener">原文↗</a>':'')+'</div>';
+          +'<span class="ms">'+esc(a.date)+' · '+esc(a.it.s)+' · '+CATNAMES[a.cat]+'</span></div>';
       });
     });
     box.innerHTML=h;
