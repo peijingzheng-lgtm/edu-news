@@ -76,13 +76,19 @@ def http_get_text(url, timeout=15):
 
 # ---------------------------------------------------------------- 真实搜索（Bing/DuckDuckGo，无需 key，不受 Gemini 搜索配额限制）
 def is_junk_url(url):
-    """过滤首页/门户/百科/词典等非文章页——这些不适合作为"每日资讯"条目。"""
+    """过滤首页/门户/百科/词典/问答/学校概况页等非资讯页。"""
     try:
         p = urllib.parse.urlparse(url)
         host = p.netloc.replace("www.", "")
         path = p.path.rstrip("/")
-        # 百科/词典/知道类
+        # 百科/词典/文库/问答/下载类
         if any(k in host for k in ("baike", "wikipedia", "zhidao", "wenku", "dict", "book118")):
+            return True
+        # 知乎问答页/回答页（问答不是资讯文章）
+        if host.endswith("zhihu.com") and ("/question/" in path or "/answer/" in path):
+            return True
+        # 学校/机构官网的介绍性页面（学校概况/关于我们/师资等）
+        if any(k in path for k in ("/xxgk", "/about", "/intro", "/gaiKuang", "/schoolIntro", "/zzjg")):
             return True
         # 首页/纯门户（路径为空或只是 index）
         if path in ("", "/index.html", "/index.htm", "/default.html"):
@@ -93,6 +99,16 @@ def is_junk_url(url):
         return False
     except Exception:
         return True
+
+
+EDU_HINTS = ("教育", "学校", "课堂", "课程", "教学", "教研", "教师", "老师", "学生", "阅读",
+             "书香", "研学", "德育", "馆", "邮局", "儿童", "家校", "育人", "双减", "课堂",
+             "PBL", "项目化", "跨学科", " AI ", "人工智能", "少年邮局", "论文", "期刊")
+
+
+def is_probably_edu(title):
+    """标题里带教育相关词才可能是对口文章（粗过滤，防财经/娱乐混入）。"""
+    return any(k in title for k in EDU_HINTS)
 
 
 def bing_search(query, n=10):
@@ -158,7 +174,8 @@ def fetch_real_sources():
         if results:
             engines_ok += 1
             for r in results:
-                if r["uri"] not in pool and not is_junk_url(r["uri"]):
+                if (r["uri"] not in pool and not is_junk_url(r["uri"])
+                        and is_probably_edu(r.get("title", ""))):
                     pool[r["uri"]] = r
         time.sleep(1)  # 礼貌间隔，防限流
     log("真实搜索完成：%d/%d 组查询命中，过滤垃圾后来源池 %d 条" % (engines_ok, len(queries), len(pool)))
