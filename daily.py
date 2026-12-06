@@ -148,6 +148,21 @@ def is_probably_edu(title):
     return any(k in title for k in EDU_HINTS)
 
 
+def resolve_gnews_to_original(url, title):
+    """Google News 跳转链接 → 真实原文 URL（Bing 按标题搜第一条非 Google 结果）。
+    跳转链接国内访问不了，必须换成原文直链；搜不到则保留跳转链接兜底。"""
+    if 'news.google.com' not in url:
+        return url
+    try:
+        res = bing_search(title, n=6)
+        for r in res:
+            if 'news.google.com' not in r['uri']:
+                return r['uri']
+    except Exception:
+        pass
+    return url
+
+
 def bing_search(query, n=10):
     try:
         html = http_get_text("https://www.bing.com/search?q=%s&setmkt=zh-CN&count=%d"
@@ -647,6 +662,10 @@ def main():
     # 用真实来源池修正 + 丢弃编造链接
     fix_links_with_sources(issue, pool)
     drop_fake_articles(issue, pool)
+    # Google News 跳转链接 → 真实原文直链（国内可直接访问）
+    for cat in ("cat1", "cat2"):
+        for art in issue.get(cat, []):
+            art["u"] = resolve_gnews_to_original(art.get("u", ""), art.get("t", ""))
     validate_issue(issue)
 
     # 合并：新期次插到最前，历史全保留
