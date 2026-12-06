@@ -149,15 +149,24 @@ def is_probably_edu(title):
 
 
 def resolve_gnews_to_original(url, title):
-    """Google News 跳转链接 → 真实原文 URL（Bing 按标题搜第一条非 Google 结果）。
-    跳转链接国内访问不了，必须换成原文直链；搜不到则保留跳转链接兜底。"""
+    """Google News 跳转链接 → 真实原文 URL（Bing 按标题搜，标题高度相似才采纳）。
+    跳转链接国内访问不了，须换成原文直链；但绝不能换成无关页面——
+    搜到的结果与原标题中文字符交集不足时，保留跳转链接兜底。"""
     if 'news.google.com' not in url:
         return url
+    t_chars = set(c for c in title if '\u4e00' <= c <= '\u9fff')
+    if not t_chars:
+        return url
     try:
-        res = bing_search(title, n=6)
-        for r in res:
-            if 'news.google.com' not in r['uri']:
-                return r['uri']
+        best, best_score = None, 0
+        for r in bing_search(title, n=8):
+            if 'news.google.com' in r['uri']:
+                continue
+            score = len(t_chars & set(c for c in r.get('title', '') if '\u4e00' <= c <= '\u9fff'))
+            if score > best_score:
+                best_score, best = score, r['uri']
+        if best and best_score >= max(4, len(t_chars) // 3):
+            return best
     except Exception:
         pass
     return url
