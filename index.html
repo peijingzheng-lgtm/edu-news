@@ -864,12 +864,9 @@
     });
   }
   function buildLab(){
-    var h='<div class="lab-intro"><b>这是什么：</b>「教研串联」把散落在各期归档里的文章按主题串成线，帮你从"看资讯"走到"做教研"。'
-      +'<br><b>怎么用（三步）：</b>'
-      +'<br>① <b>看脉络</b>——在下方「主题脉络」里找到你关心的方向，点开查看该主题的全部文章与脉络小结；'
-      +'<br>② <b>找切入点</b>——浏览「可研究点挖掘」与各主题下的「教研追问」，带着问题思考，可保存为笔记（团队共享）；'
-      +'<br>③ <b>让 AI 帮你梳理</b>——点「AI 串联分析」，AI 会归纳共性、指出张力、提出研究点，支持多轮继续追问（需登录）。'
-      +'<br><b>说明：</b>主题由 AI 每天自动为文章打标签生成，随内容自然生长，不是固定分类；追问也会随最新文章定期刷新。判断与联想仍需你来完成；每篇文章的原文请回到「每日归档」按日期查看。</div>';
+    var h='<div class="lab-intro"><b>这是什么：</b>把各期文章按主题串成线，从「看资讯」走到「做教研」。'
+      +'<br><b>怎么用：</b>① 点开主题，看该类全部文章；② 用「教研追问」梳理想法，可存为笔记；③ 点「AI 串联分析」归纳共性、提出研究点（需登录）。'
+      +'<br><b>说明：</b>主题由 AI 每日自动打标生成，随内容自然生长。判断与联想仍需你来完成。</div>';
     /* 主题脉络 */
     var tstats=THEMES.map(function(th){var s=themeStats(th);return {th:th,s:s};})
       .filter(function(x){return x.s.arts.length;})
@@ -1600,6 +1597,57 @@
   });
 
   restoreAuth();
+})();
+</script>
+<script>
+/* ================= 从原文返回时恢复浏览位置 ================= */
+(function(){
+  var KEY='eduViewState';
+  var TAB_OF={tabArchive:'a',tabLab:'l',tabStars:'s',tabRes:'r'};
+  var EL_OF={a:'tabArchive',l:'tabLab',s:'tabStars',r:'tabRes'};
+  function curTab(){
+    var b=document.querySelector('.tabs button.on');
+    return b&&TAB_OF[b.id]?TAB_OF[b.id]:'a';
+  }
+  function save(){
+    try{
+      localStorage.setItem(KEY,JSON.stringify({tab:curTab(),y:window.scrollY||0,t:Date.now()}));
+    }catch(e){}
+  }
+  var pending=false;
+  window.addEventListener('scroll',function(){
+    if(pending) return;
+    pending=true;
+    setTimeout(function(){pending=false;save();},200);
+  },{passive:true});
+  document.addEventListener('click',function(e){
+    if(e.target.closest('a[href]')) save();
+    if(e.target.closest('.tabs button')) setTimeout(save,60);
+  });
+  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',function(){if(document.hidden) save();});
+
+  function restore(){
+    var st=null;
+    try{st=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+    if(!st||!st.t||Date.now()-st.t>3*3600*1000) return;
+    if(st.tab&&st.tab!=='a'){
+      var btn=document.getElementById(EL_OF[st.tab]);
+      if(btn) btn.click();
+    }
+    var y=st.y||0;
+    if(!y) return;
+    var tries=0;
+    function apply(){
+      window.scrollTo(0,y);
+      tries++;
+      if(tries<8 && Math.abs(window.scrollY-y)>4) setTimeout(apply,140);
+    }
+    setTimeout(apply,50);
+  }
+  if(document.readyState==='complete'){ restore(); }
+  else{ window.addEventListener('load',function(){ setTimeout(restore,30); }); }
+  window.addEventListener('pageshow',function(e){ if(e.persisted) restore(); });
 })();
 </script>
 </body>
