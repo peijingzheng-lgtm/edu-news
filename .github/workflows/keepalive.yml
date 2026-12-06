@@ -1,0 +1,28 @@
+name: 保活探测
+
+# 每隔 10 分钟访问一次归档网页，避免托管沙箱休眠导致「首次扫码打不开、再扫才好」。
+# 仓库为公开仓库，此工作流不消耗 Actions 分钟数额度。
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:  # 允许手动测试
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: 访问归档网页保活
+        run: |
+          URL="https://edu-news-archive.app.workbuddy.host/?sharecode=VIF2HNKSD7"
+          code=$(curl -s -o /dev/null -m 30 -w "%{http_code}" -A "Mozilla/5.0 (keepalive)" "$URL")
+          echo "HTTP $code"
+          if [ "$code" != "200" ]; then
+            sleep 8
+            code=$(curl -s -o /dev/null -m 30 -w "%{http_code}" -A "Mozilla/5.0 (keepalive)" "$URL")
+            echo "重试 HTTP $code"
+          fi
+          # 无论结果如何都不让任务失败，避免无意义的告警邮件
+          exit 0
