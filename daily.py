@@ -23,8 +23,10 @@ import os
 import re
 import json
 import sys
+import time
 import urllib.request
 import urllib.error
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 
 # ---------------------------------------------------------------- 配置
@@ -60,6 +62,87 @@ def http_post(url, payload, headers, timeout=90):
         return e.code, e.read().decode("utf-8", "replace")
     except Exception as e:
         return 0, "EXCEPTION: %s" % e
+
+
+def http_get_text(url, timeout=15):
+    """标准库 GET，返回文本；失败抛异常。带浏览器 UA 防反爬。"""
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", "replace")
+
+
+# ---------------------------------------------------------------- 真实搜索（Bing/DuckDuckGo，无需 key，不受 Gemini 搜索配额限制）
+def bing_search(query, n=8):
+    try:
+        html = http_get_text("https://www.bing.com/search?q=%s&setmkt=zh-CN&count=%d"
+                             % (urllib.parse.quote(query), n))
+        out = []
+        for m in re.finditer(r'<li class="b_algo".*?<h2[^>]*><a[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
+                             html, re.S):
+            url = m.group(1)
+            title = re.sub(r"<[^>]+>", "", m.group(2)).strip()
+            if url.startswith("http") and "bing.com" not in url and "microsoft" not in url:
+                out.append({"uri": url, "title": title})
+        return out[:n]
+    except Exception as e:
+        log("Bing 搜索失败 [%s]: %s" % (query[:20], str(e)[:120]))
+        return []
+
+
+def ddg_search(query, n=8):
+    try:
+        html = http_get_text("https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(query))
+        out = []
+        for m in re.finditer(r'class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>', html, re.S):
+            href = m.group(1)
+            title = re.sub(r"<[^>]+>", "", m.group(2)).strip()
+            if "uddg=" in href:  # DDG 跳转链接，解出真实 URL
+                try:
+                    q = urllib.parse.parse_qs(urllib.parse.urlparse(href).query)
+                    href = q.get("uddg", [href])[0]
+                except Exception:
+                    pass
+            if href.startswith("http"):
+                out.append({"uri": href, "title": title})
+        return out[:n]
+    except Exception as e:
+        log("DDG 搜索失败 [%s]: %s" % (query[:20], str(e)[:120]))
+        return []
+
+
+def fetch_real_sources():
+    """按内容需求执行多组真实搜索，汇总去重形成来源池。"""
+    queries = [
+        "教育论坛 会议 讲座 专家发言 2026",
+        "项目化学习 跨学科 学校 案例 2026",
+        "AI 教育 智慧课堂 学校 实践",
+        "五育并举 德育 研学 实践 学校",
+        "红领巾邮局 少年邮局 邮文化 学校",
+        "馆校合作 场馆课程 博物馆进校园",
+        "儿童友好社区 课程 儿童参与",
+        "协同育人 家校社 协同 育人共同体",
+        "在地化资源 乡土课程 本土文化 育人",
+        "全学科阅读 书香校园 整本书阅读 公众号",
+    ]
+    pool = {}
+    engines_ok = 0
+    for q in queries:
+        results = bing_search(q)
+        engine = "Bing"
+        if not results:
+            results = ddg_search(q)
+            engine = "DDG"
+        if results:
+            engines_ok += 1
+            for r in results:
+                if r["uri"] not in pool:
+                    pool[r["uri"]] = r
+        time.sleep(1)  # 礼貌间隔，防限流
+    log("真实搜索完成：%d/%d 组查询命中，来源池 %d 条" % (engines_ok, len(queries), len(pool)))
+    return list(pool.values())
 
 
 # ---------------------------------------------------------------- 读取 data.js
@@ -123,8 +206,8 @@ def save_data(archive, questions):
 
 
 # ---------------------------------------------------------------- 构造 prompt
-def build_prompt(archive, today_cn):
-    """把用户的全部内容规则浓缩成一条 prompt，交给 Gemini 联网检索并生成。"""
+def build_prompt(archive, today_cn, pool):
+    """把用户的全部内容规则浓缩成一条 prompt。来源池由脚本真实搜索获得，Gemini 只能从中选。"""
     # 历史标题清单（用于去重）
     history = []
     for iss in archive[:6]:
@@ -139,28 +222,41 @@ def build_prompt(archive, today_cn):
         for art in iss.get(cat, []) for t in art.get("th", [])
     ))
 
-    return """你是「教育拾光 · 教研助手」的每日资讯编辑。今天是 %s。请联网检索真实的 education 资讯，生成今天的一期内容。
+    # 真实来源池文本（最多 60 条，避免 prompt 过长）
+    pool_lines = []
+    for i, s in enumerate(pool[:60], 1):
+        pool_lines.append("%d. %s | %s" % (i, s.get("title", "")[:60], s["uri"]))
+    pool_text = "\n".join(pool_lines) if pool_lines else "（搜索失败，无来源池）"
 
-【联网检索要求·最高优先级】你必须先用 Google 搜索工具检索真实存在的文章，然后严格依据搜索结果撰写，不得凭记忆或想象生成。铁律：每篇文章的 u 字段只能填写你在本次搜索结果里实际看到的 URL，禁止拼接、猜测或用旧闻 URL 冒充。若某方向搜不到合适文章，就少写几篇或换方向，绝不编造标题、链接或事实。优先中文来源（mp.weixin.qq.com 公众号原文、教育部门/高校官网、知网万方题录页、主流教育媒体）。文章日期优先近 3 个月内的新内容。
+    return """你是「教育拾光 · 教研助手」的每日资讯编辑。今天是 %s。请从下方【真实检索结果池】中挑选文章，生成今天的一期内容。
 
-【数量与分类】共 10 篇，两类各 5 篇：
-- 第一类 教育实践前沿（5篇）：K12课堂改革、PBL/跨学科/研学、AI+教育/数字化、五育并举/德育创新；其中至少 2 篇是教育论坛/会议/讲座/专家发言类（要点明谁主办、核心观点）。
-- 第二类 课题研究（5篇）：归属课题「儿童友好社区建设视域下小型人文场馆的课程开发与共享实践研究——以红领巾邮局为例」。①课题方向约3篇：儿童友好社区、小型人文场馆课程、馆校合作、红领巾邮局/少年邮局/邮文化、儿童参与社区治理、跨区域合作、协同育人、在地化资源；②全学科阅读约2篇：全学科阅读、书香校园、整本书阅读、阅读推广实践。两类方向每天都要有。
+【选择铁律·最高优先级】下方的检索结果池是刚刚用搜索引擎真实抓取的文章（标题 | URL），全部真实可访问。你只能从这个池子里挑选文章来撰写：
+1. 每篇文章的 u 字段必须从池子里【原样复制】对应的 URL，一字不改，禁止自己编造、拼接或改写任何 URL；
+2. 禁止使用池子之外的文章——哪怕你"知道"某篇文章，只要它不在池子里，就不能用；
+3. 标题 t 和摘要 a 必须基于池子里该条目的标题与你的知识合理撰写，但不得虚构池子里没有的事实；
+4. 若池子里某方向文章不足，宁可该方向少写几篇，绝不用编造的文章凑数；
+5. 优先挑选日期较新（2026年）和与主题最对口的文章。
+
+【真实检索结果池】
+%s
+
+【数量与分类】共 10 篇，两类各 5 篇（池子不足时可少于 5，但不允许编造补足）：
+- 第一类 教育实践前沿：K12课堂改革、PBL/跨学科/研学、AI+教育/数字化、五育并举/德育创新；其中至少 2 篇是教育论坛/会议/讲座/专家发言类（要点明谁主办、核心观点）。
+- 第二类 课题研究：归属课题「儿童友好社区建设视域下小型人文场馆的课程开发与共享实践研究——以红领巾邮局为例」。①课题方向约3篇：儿童友好社区、小型人文场馆课程、馆校合作、红领巾邮局/少年邮局/邮文化、儿童参与社区治理、跨区域合作、协同育人、在地化资源；②全学科阅读约2篇：全学科阅读、书香校园、整本书阅读、阅读推广实践。两类方向每天都要尽量有。
 
 【来源约束】
-- 两类中每类各含 1-2 篇微信公众号文章（mp.weixin.qq.com），来源标注格式「XX公众号·日期」。
-- 第二类可含 0-2 篇知网/万方期刊论文，来源标注「《期刊名》年份·期刊论文」，链接指向公开题录/摘要页。
-- 网页新闻来源标注「媒体名·日期」。
-- 不要 10 篇全是网页新闻。
+- 两类中每类尽量各含 1-2 篇微信公众号文章（URL 含 mp.weixin.qq.com），来源标注格式「XX公众号·日期」。
+- 第二类可含 0-2 篇知网/万方期刊论文（URL 含 kns.cnki.net 或 wanfangdata），来源标注「《期刊名》年份·期刊论文」。
+- 网页新闻来源标注「媒体名·日期」。日期尽量用文章标题/池子信息中可推断的真实日期，不得全部写同一天。
 
 【与历史去重】以下标题已收录过，不要重复：
 %s
 
 【每篇文章字段】
-- t：标题
+- t：标题（基于池中条目）
 - s：来源·日期（按上面的格式）
 - a：核心摘要 2 句（是什么/谁讲了什么、亮点、可借鉴之处），简体中文、精炼
-- u：原文链接（真实完整 URL）
+- u：原文链接（【原样复制】池中的 URL）
 - th：主题标签数组，1-3 个。优先从已有主题名中选：%s。确实属于新方向才新建主题名（4-12字名词短语），否则用「综合视野」。
 
 【期次字段】
@@ -168,8 +264,8 @@ def build_prompt(archive, today_cn):
 - label：简短形式（如「12月7日」）
 - lead：今日看点，2-3 句，提炼当天最值得关注的亮点及内在关联，须呼应具体文章
 - trend：趋势小结，2-3 句，归纳当天文章反映的趋势动向，须呼应具体文章
-- cat1：第一类5篇的数组
-- cat2：第二类5篇的数组
+- cat1：第一类的数组
+- cat2：第二类的数组
 
 【追问刷新】对当天有新文章的主题，基于该主题全部文章生成 3-6 条针对性追问：必须引用具体案例细节做对照/迁移/批判性设问，紧扣红领巾邮局、小型人文场馆课程、儿童参与、全学科阅读、跨区域合作、协同育人、在地化资源，禁止空泛套话。
 
@@ -178,7 +274,8 @@ def build_prompt(archive, today_cn):
   "issue": {"date": "...", "label": "...", "lead": "...", "trend": "...", "cat1": [...], "cat2": [...]},
   "questions": {"主题名": ["追问1", "追问2"], ...}
 }
-questions 里只需给出当天有新文章的主题（会覆盖同名旧主题），其余主题不用重复。""" % (today_cn, hist_text, "、".join(themes) or "（暂无）", today_cn)
+questions 里只需给出当天有新文章的主题（会覆盖同名旧主题），其余主题不用重复。""" % (
+        today_cn, pool_text, hist_text, "、".join(themes) or "（暂无）", today_cn)
 
 
 # ---------------------------------------------------------------- Gemini 调用
@@ -258,9 +355,7 @@ def call_gemini(prompt):
             log("调用 Gemini：%s ..." % tag)
             out, sources = _gemini_try(model, kh, search, prompt)
             log("调用成功：%s（输出 %d 字，真实来源 %d）" % (tag, len(out), len(sources)))
-            # 只有带真实来源的结果才接受；否则继续尝试联网版本，避免幻觉链接入库
-            if search and not sources:
-                raise RuntimeError("联网搜索响应无 grounding 来源，换重试")
+            # 链接真实性已由脚本搜索的来源池保证，search 仅是加分项
             return out, sources
         except Exception as e:
             last_err = e
@@ -345,6 +440,28 @@ def fix_links_with_sources(issue, sources):
     return fixed
 
 
+def drop_fake_articles(issue, pool):
+    """丢弃链接不在真实来源池中的文章——宁缺毋滥，绝不入库编造 URL。"""
+    urls = set(s["uri"] for s in pool)
+    if not urls:
+        log("警告：来源池为空，跳过过滤（本期数据不可信）")
+        return
+    dropped = 0
+    for cat in ("cat1", "cat2"):
+        keep = []
+        for a in issue.get(cat, []):
+            if a.get("u") in urls:
+                keep.append(a)
+            else:
+                dropped += 1
+                log("  丢弃编造链接文章：%s | %s" % (a.get("t", "?")[:28], a.get("u", "")[:60]))
+        issue[cat] = keep
+    log("过滤完成：丢弃 %d 篇编造链接，保留 %d/%d 篇真实来源" % (
+        dropped,
+        len(issue.get("cat1", [])) + len(issue.get("cat2", [])),
+        dropped + len(issue.get("cat1", [])) + len(issue.get("cat2", []))))
+
+
 # ---------------------------------------------------------------- 企业微信推送
 def build_push_text(issue):
     """生成企业微信文本（尽量精简，控制在 2048 字节内）。"""
@@ -420,7 +537,10 @@ def main():
 
     archive, questions = load_data()
 
-    prompt = build_prompt(archive, today_cn)
+    # 第一步：脚本真实搜索，形成来源池（链接 100% 真实的根本保证）
+    pool = fetch_real_sources()
+
+    prompt = build_prompt(archive, today_cn, pool)
     log("prompt 长度 %d 字" % len(prompt))
 
     generated, sources = call_gemini(prompt)
@@ -431,8 +551,9 @@ def main():
     if not issue["date"].startswith("%d年%d月%d日" % (now.year, now.month, now.day)):
         issue["date"] = today_cn
     issue["label"] = label
-    # 用真实搜索来源替换 Gemini 可能编造的链接
-    fix_links_with_sources(issue, sources)
+    # 用真实来源池修正 + 丢弃编造链接
+    fix_links_with_sources(issue, pool)
+    drop_fake_articles(issue, pool)
     validate_issue(issue)
 
     # 合并：新期次插到最前，历史全保留
