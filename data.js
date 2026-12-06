@@ -6,6 +6,113 @@ window.ARCHIVE = [
   {
     "date": "2026年12月6日（周日）",
     "label": "12月6日",
+    "lead": "今日资讯聚焦人工智能素养框架落地、校外实践与馆校合作以及协同育人机制建设。多地持续探索数智时代教育变革与人文场馆资源的深度融合，为基础教育高质量发展提供丰富实践路径。",
+    "trend": "当前教育改革正由宏观框架走向纵深落地，人工智能素养教育正逐步规范化；同时，社区、人文场馆与学校之间的联动日益紧密，校外实践与在地化资源的协同育人价值正不断凸显。",
+    "cat1": [
+      {
+        "t": "如何培养适应智能时代发展的中小学生？来看解读",
+        "s": "新华网客户端·2026年12月01日",
+        "a": "文章深入解读了智能时代中小学生人工智能素养培养的必要性与科学路径。为学校在数智化转型中的课程设计与学生能力建设提供了重要政策参考与方法指引。",
+        "u": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNM2l1a3FaRGZ4VHE4UEFRVWw1bzZlYnJaMUwwTGJNOHBORWt2c0pCeDRjNVNXN1h4aEV2NDhyNkE1ajRJNTVGcFZ3N3JsZkhQTGhZWTY0dG5IMnJhUVN0XzJNYklVbFJMWWhlaWNka1pOUEFaNktleUFvUFBiekpxWFFLX0NqZ3MwcUhtTUZhLXJHaUlSdkZYSkF3?oc=5",
+        "th": [
+          "AI与数字化",
+          "项目化学习与综合实践"
+        ]
+      },
+      {
+        "t": "北京市东城区发布中小学人工智能教育发展指南：搭建“学AI、用AI、护AI”三阶落地路径，启动“AI for东城教育”生态",
+        "s": "智慧城市行业分析·2026年12月01日",
+        "a": "北京市东城区正式发布中小学人工智能教育发展指南，构建起覆盖“学AI、用AI、护AI”的三阶落地路径。该举措为区域推进人工智能教育提供了可资借鉴的系统化生态方案。",
+        "u": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPNGtzM1hBWXA3aEhJNDI5ZmE4NnR3UTE5RlQxSTgxQ3Nta3RfR0FLbC1PRllPZjBXdDBxMnp0Y2dMejFHNGNhTXJIc0NmYXVFYUdLY3FadWRzREgyZFUwVWVZRWJoM1I2SnhseXVIaDFwSGJvT2hTaE05dnVCMy1sYVZWVjZVUUc0RElxcHJ4THNNSkx0cWlIS08yQWtxQWM?oc=5",
+        "th": [
+          "AI与数字化",
+          "社区协同与资源共享"
+        ]
+      },
+      {
+        "t": "从“会教”到“慧教”！看AI进课堂的“湖南解法”",
+        "s": "新湖南·2026年12月04日",
+        "a": "湖南积极探索AI技术与日常课堂的深度融合，总结出从传统“会教”向数智“慧教”跃升的有效解法。相关实践展示了人工智能赋能教师教学创新与课堂提质的鲜活案例。",
+        "u": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1UVy1WX3NUZEM1NTEtT0Q0V2xEdDBvZi1aMUIwWGUxOUI5dVZfWUZCYVBMdFJwRnBndWs1czZBelU5cXBDUlNCa1Bmb3E3aTJGTXprc1Z5MkFtclVDb1VN?oc=5",
+        "th": [
+          "AI与数字化"
+        ]
+      },
+      {
+        "t": "学校举办2026年粤港澳教育数智化创新与应用研讨会暨智慧课堂教研共同体成果交流会",
+        "s": "华南师范大学新闻网·2026年12月01日",
+        "a": "华南师范大学举办粤港澳教育数智化创新与应用研讨会，汇聚各方专家共研智慧课堂教研共同体建设。会议集中展示了区域教育数字化转型的阶段性成果与协同创新机制。",
+        "u": "https://news.google.com/rss/articles/CBMiR0FVX3lxTE5oQTVzbkZCc1YtdjhJMjNtWU1kdzREX3AtaXdoa0RKMTc2OUFzZlJQZXlsM3pBbGl0R2ZRSnJ3aWNJU0ZQU0Nn?oc=5",
+        "th": [
+          "AI与数字化",
+          "社区协同与资源共享"
+        ]
+      },
+      {
+        "t": "走出边疆民族特色科技教育新路——黑河市第五小学构建研创实践共享一体化科教模式",
+        "s": "凤凰网·2026年12月04日",
+        "a": "黑河市第五小学结合边疆民族特色，积极构建研创实践共享一体化的科技教育新模式。该校的探索拓宽了区域特色科技教育的发展路径，有效提升了学生的综合科学素养。",
+        "u": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFBHckpIMkpsZVE2YTRraEtDbTZaSmh0VTFMLWExTGFrVFppbWs3bWEtN0RhREtaaGhlWUhTaFRDTFROUDVESWdsVFZib0M?oc=5",
+        "th": [
+          "在地化资源",
+          "项目化学习与综合实践"
+        ]
+      }
+    ],
+    "cat2": [
+      {
+        "t": "海门实小：“弘扬教育家精神” 让师生拥有不断生长的能仁素养",
+        "s": "新华网江苏频道·2026年12月02日",
+        "a": "海门实验小学通过大力弘扬教育家精神，全方位打造助力师生不断生长的能仁素养培育体系。其实践经验为学校内涵式发展和教师专业成长提供了优质的样板示范。",
+        "u": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9odGxtbWZMYUI2V0pNdnlxQ3pwcDg5dVY0czJiY3FNcXpGeTl4Xy1OVmw4MFRrR2FCRWtUekxCV2s3ZXNVVlZDTlpQQUROWkl1RTVuX1BKVWtaM2RIZnQ3MUVhN3VyTTZ5MVczTFlnbml1WV9E?oc=5",
+        "th": [
+          "五育并举与德育",
+          "协同育人与资源共享"
+        ]
+      },
+      {
+        "t": "宁夏探索家校社协同育人“教联体”新模式 构建立体化育人生态",
+        "s": "中国新闻网·2026年12月02日",
+        "a": "宁夏积极探索家校社协同育人的“教联体”新模式，致力于构建全方位、立体化的区域教育生态。该模式有效打通了学校、家庭与社会的育人壁垒，形成合力共育的新格局。",
+        "u": "https://news.google.com/rss/articles/CBMiakFVX3lxTE51dDFiYmoxaGV0aFVoSUdmRGhjekVRb2szQXlSbEhxVmFiS0NHaEZ3dkxPand3enBLdkZQc3BKYm9MLUxrTk5Wd0RxRkdZVmpralZhbHV5NVBqNlRsVDV3RV9jZFZ3NnROSGc?oc=5",
+        "th": [
+          "社区协同与资源共享",
+          "协同育人与资源共享"
+        ]
+      },
+      {
+        "t": "华新实验小学教育发展共同体重塑家校“合伙人”关系，破解育儿焦虑",
+        "s": "华龙网·2026年12月03日",
+        "a": "华新实验小学教育发展共同体通过创新机制重塑家校“合伙人”关系，有效破解了当下家长的育儿焦虑。此项实践对构建和谐健康的家校沟通桥梁具有积极的借鉴意义。",
+        "u": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9KWVQxcUZrQjhzVFFuQm1Uc1FIX0FGajl2Qkc2WXRnb0VFUWkxMHAzYUE0NWI3N3NXNGRkNGNTSnlFQV9qTjhlVTdYYnlwMmFDWlFVb0JTQzZRZ3ZfMUpRQlgzVFFhSHRTLThv?oc=5",
+        "th": [
+          "社区协同与资源共享"
+        ]
+      },
+      {
+        "t": "青浦儿童变身“社区主理人”，提的方案真落地了",
+        "s": "QQ News·2026年12月01日",
+        "a": "青浦通过推行儿童“社区主理人”机制，让孩子们的创意提案真正落地转化为社区治理成果。该实践生动体现了儿童友好社区建设中儿童参与的主体地位与实践成效。",
+        "u": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBSTm0wZjBpekpsdTFGeFdtM05kS2JycjVPWjZ1UGxwWjAwWWpnUHJvMFJncXBGQ01pWWZGZElaVUNKOExLQzJfYWdPc0ZQd1N2dzk5eTV3?oc=5",
+        "th": [
+          "儿童友好与儿童参与",
+          "社区协同与资源共享"
+        ]
+      },
+      {
+        "t": "书香连亚太，悦读向未来！坪山实验教育集团读书节圆满落幕",
+        "s": "Sohu·2026年12月03日",
+        "a": "坪山实验教育集团近日举办读书节并圆满落幕，通过丰富多彩的阅读推广活动链接亚太视野。活动进一步深化了校园书香氛围，有效提升了学生的整本书阅读与人文素养。",
+        "u": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPUzkxTjNiQkZsYUpGNDI1ZU1RcjZBRXhHaFcwdHA5YWYwRDJEZ2FMV2x1aG5SYTV0MVNYd2pVclhPYWN0VDNGSmFKWHphVmhpOWJVUlpvTjlQNm0ydi1oRUtWQndhOGNQTDlhWER0MDNHY3VUS0NoeGtENXVZdWJuVUlBWFZGQy1q?oc=5",
+        "th": [
+          "全学科阅读与书香校园"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026年12月6日（周日）",
+    "label": "12月6日",
     "lead": "今日资讯聚焦人工智能与教育教学深度融合的最新进展，以及儿童友好社区协同育人、校外场馆课程开发的实践路径。多篇报道展示了从宏观素养框架到微观课堂落地的创新探索，为一线教研提供了丰富的典型案例。",
     "trend": "近期教育动态表明，数智化转型与在地化资源的开发利用正成为基础教育高质量发展的重要引擎。无论是AI素养框架的普及，还是博物馆、社区等多元场馆课程的深度实践，均凸显了“做中学”与协同育人的核心价值。",
     "cat1": [
@@ -719,7 +826,8 @@ window.EDU_QUESTIONS = {
     "在将稻田、博物馆等校外场馆转化为课程时，如何避免流于形式的“走马观花”，设计出真正指向核心素养的“真探究”任务单？"
   ],
   "儿童友好与儿童参与": [
-    "中原西路街道在打造儿童友好社区时，如何将社区空间治理与学校的小型人文场馆课程有机结合，让儿童在社区治理中获得真实体验？"
+    "青浦的儿童“社区主理人”机制让儿童提案真正落地，我们在设计红领巾邮局的小型人文场馆课程时，如何借鉴这种“主理人”模式让少先队员深度参与场馆的展陈设计与日常运营？",
+    "当儿童参与社区治理的方案转化为现实时，学校应如何评估这些在地化实践对学生社会责任感及综合实践能力的真实促进作用？"
   ],
   "项目化学习与综合实践": [
     "重庆马家堡小学从工地观察中的工人安全隐患出发设计\"智慧安全帽\"，武汉国博小学从\"不用钉子怎么连接\"追问榫卯——两者都从真实观察长出项目，你的红领巾邮局周边有什么值得儿童追问的真实问题？",
@@ -729,7 +837,7 @@ window.EDU_QUESTIONS = {
     "南岳\"课程超市\"把选择权交给学生，成都新津要求项目成果可被使用——选择权与真实成果之间怎样形成闭环，而不是选完即结束？"
   ],
   "全学科阅读与书香校园": [
-    "坪山实验教育集团的读书节展示了集团化办学下的阅读推广成果，面对不同学段学生，如何通过全学科阅读打破学科壁垒，将阅读素养真正融入日常跨学科项目化学习中？"
+    "坪山实验教育集团通过读书节将阅读推广引向深入，结合这一实践，红领巾邮局可以如何将方寸邮票与整本书阅读、跨学科整合理念相融合，打造独特的邮文化全学科阅读课程？"
   ],
   "AI与数字化": [
     "面对北京东城区等发布的人工智能教育发展指南，各校小型人文场馆及红领巾邮局等阵地，该如何切入人机协同新生态？",
@@ -743,7 +851,7 @@ window.EDU_QUESTIONS = {
     "南岳强调\"月月有赛事、校校有特色\"，但赛事也可能挤占日常课程；红领巾邮局如何以常规岗位和稳定开放证明育人成效，而不是依赖集中展示？"
   ],
   "社区协同与资源共享": [
-    "英特小学在AI时代教育治理的十年探索中，对于社区小型人文场馆和红领巾邮局的协同共建提供了哪些具体治理范式？",
-    "华新实验小学重塑家校“合伙人”关系的经验，能否迁移运用于儿童友好社区中人文场馆的在地化课程开发与家校社联动？"
+    "宁夏探索的家校社协同育人“教联体”模式为区域资源整合提供了新思路，红领巾邮局作为小型人文场馆，如何借助此类教联体平台打通校外实践的“最后一公里”？",
+    "华新实验小学重塑家校“合伙人”关系有效缓解了育儿焦虑，我们在依托红领巾邮局开展邮文化跨学科研学时，应如何邀请家长深度参与到课程共建中？"
   ]
 };
