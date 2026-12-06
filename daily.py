@@ -150,12 +150,54 @@ def is_probably_edu(title):
     return any(k in title for k in EDU_HINTS)
 
 
+def decode_gnews_url(url, timeout=20):
+    """Google News 跳转链接 → 真实原文 URL（batchexecute 官方接口，免搜索不被限流）。"""
+    if 'news.google.com' not in url:
+        return ''
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
+        html = http_get_text(url, timeout=timeout) if False else urllib.request.urlopen(req, timeout=timeout).read().decode('utf-8', 'ignore')
+        gid = re.search(r'data-n-a-id="([^"]+)"', html)
+        gts = re.search(r'data-n-a-ts="([^"]+)"', html)
+        gsg = re.search(r'data-n-a-sg="([^"]+)"', html)
+        if not (gid and gts and gsg):
+            return ''
+        inner = json.dumps(['garturlreq',
+                            [['X', 'X', ['X', 'X'], None, None, 1, 1, 'US:en', None, 1, None, None, None, None, 0, 1],
+                             'X', 'X', 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0],
+                            gid.group(1), int(gts.group(1)), gsg.group(1)])
+        freq = json.dumps([[['Fbv4je', inner, None, 'generic']]])
+        body = ('f.req=' + urllib.parse.quote(freq)).encode()
+        req2 = urllib.request.Request('https://news.google.com/_/DotsSplashUi/data/batchexecute',
+                                      data=body, method='POST',
+                                      headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+                                               'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'})
+        resp = urllib.request.urlopen(req2, timeout=timeout).read().decode('utf-8', 'ignore')
+        i = resp.find('garturlres')
+        if i == -1:
+            return ''
+        seg = resp[i:i + 800]
+        j = seg.find('http')
+        if j == -1:
+            return ''
+        k = j
+        while k < len(seg) and seg[k] not in ('"', '\\'):
+            k += 1
+        return seg[j:k]
+    except Exception:
+        return ''
+
+
 def resolve_gnews_to_original(url, title, src_url=''):
     """Google News 跳转链接 → 真实原文 URL。
-    优先用 RSS 自带的原文站点域名做 site: 限定搜索（精准命中同一站点内的原文），
-    失败再按标题全网搜；两步都有相似度校验，绝不换成无关页面；实在找不到保留跳转链接。"""
+    优先 batchexecute 官方接口直接解出原文（100% 准确、零搜索），
+    失败再用 RSS 自带站点域名做 site: 限定搜索，最后全网按标题搜；
+    搜索两步都有相似度校验，绝不换成无关页面；实在找不到保留跳转链接。"""
     if 'news.google.com' not in url:
         return url
+    decoded = decode_gnews_url(url)
+    if decoded and 'news.google.com' not in decoded:
+        return decoded
     t_chars = set(c for c in title if '\u4e00' <= c <= '\u9fff')
     if not t_chars:
         return url
@@ -703,8 +745,13 @@ def main():
             art["u"] = resolve_gnews_to_original(art.get("u", ""), art.get("t", ""), find_src_url(art.get("t", "")))
     validate_issue(issue)
 
-    # 合并：新期次插到最前，历史全保留
-    archive.insert(0, issue)
+    # 合并：同日期期次直接覆盖（避免同日多次运行堆叠重复期次），否则插到最前
+    dup_idx = next((i for i, a in enumerate(archive) if a.get("date") == issue["date"]), -1)
+    if dup_idx >= 0:
+        archive[dup_idx] = issue
+        log("同日期期次已存在，覆盖原期次")
+    else:
+        archive.insert(0, issue)
     # 刷新针对性追问（同名主题整体覆盖）
     for k, qs in result.get("questions", {}).items():
         if isinstance(qs, list) and qs:
