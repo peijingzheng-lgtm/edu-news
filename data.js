@@ -6,6 +6,93 @@ window.ARCHIVE = [
   {
     "date": "2026年12月6日（周日）",
     "label": "12月6日",
+    "lead": "本期教育拾光聚焦教育前沿创新与课题研究动态。通过关注跨区域国际姊妹学校云端共上烹饪课、社区儿童友好治理实践及书香阅读活动，为新时代教研协同与多元育人探索提供兼具前瞻性与操作性的优质样本。",
+    "trend": "近期教研动态显示，跨区域教育交流与数智化、国际化视野的融合正不断走深；同时，在地化资源的开发利用、儿童友好社区与多元阅读素养的培育日益成为一线教研关注的热点。",
+    "cat1": [
+      {
+        "t": "中澳姐妹学校云端共上烹饪课 交流美食文化",
+        "s": "中国新闻网·2026年12月03日",
+        "a": "中澳两所姐妹学校通过云端连线共同上一堂烹饪课，在实践体验中跨越地域交流美食文化。该活动为中小学拓展国际化视野与创新线上教学形式提供了生动的实践参考。",
+        "u": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5EZ3Vwa1c1UnFDSjVmN2xLR2h5SlZLb0dPa013Q2M3TGRPckZBWFZRVUlMRy0tR0hYYkhTMFpHTFhVMks1cS10WEtqUEFGUnJfQjZXaE9XVTVJb2JqSUxHOWVrRVBSRndL?oc=5",
+        "th": [
+          "跨区域合作",
+          "项目化学习与综合实践"
+        ]
+      },
+      {
+        "t": "同台签约！镇江市外国语学校与乌兹别克斯坦学校结为姊妹校",
+        "s": "Sohu·2026年12月03日",
+        "a": "镇江市外国语学校与乌兹别克斯坦学校正式同台签约结为姊妹校，开启多层次教育交流合作。此举有效拓宽了学校对外开放办学路径，促进了跨文化理解与教育资源共享。",
+        "u": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPWGJvSG9ObW1OVGIwRk9IWERYb1J0VnVKWlFoOC1LT2d4cnNtZUM5bGYzWDZIc09DZDJubDYweUs2SGZHY0VZZk1hNHlkZnctNzFuenE3NklyUl9sSFZhcC1Sak5NejJoNDd3bEhCVmE4WXNkd3FubEhJN2gzeEtEN3ZJVzFuNXVqUkZ2SQ?oc=5",
+        "th": [
+          "跨区域合作"
+        ]
+      },
+      {
+        "t": "政府搭台、校企联动！南京与韩国岭南大学签约，助力中职学生“弯道超车”",
+        "s": "凤凰网·2026年11月30日",
+        "a": "南京携手韩国岭南大学在政府搭台与校企联动下完成签约，助力中职学生实现职业发展的新跨越。这为职业教育深化产教融合、拓展国际升学与就业通道提供了新范式。",
+        "u": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFA0TDRxdU9YWmpRTlBoQnRTTlBrOUlJZ0NwYUpjSUhXaTBuanJwemR1VzZURXEzSWJRd2JRQW83RXdRNEJYT1ZHVk5kcXQ?oc=5",
+        "th": [
+          "跨区域合作"
+        ]
+      },
+      {
+        "t": "澳廣視新聞｜3校120学生参加AI体育云端跳绳赛｜",
+        "s": "TDM·2026年12月02日",
+        "a": "三所学校共120名学生齐聚云端参加AI体育跳绳赛，将人工智能技术与传统体育竞技深度融合。活动展现了数智赋能下体育课堂的趣味性与跨校协同新模式。",
+        "u": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOUEFjNWEycF9OcXk1cmxLcElTcC13dkk5WE9vS3QtTmN3ZVI4VjAwZ25TUXVVTUVES25rVS1uNjNtU2F4d3hXNUZvbS01UWZYdkJLUlZHaHlfdmpoSE1RdkkyenBKZkhKd19kVWhzYkh3aVNuVVh1UjRRZzA2bXR5OFFPS015RGJEMU1idkJ3Tk5TUTFfdklCS2N4QkpuLW9hNVdwenNYUQ?oc=5",
+        "th": [
+          "AI与数字化",
+          "跨区域合作"
+        ]
+      }
+    ],
+    "cat2": [
+      {
+        "t": "中原区中原西路街道：打造儿童友好社区 提升基层治理温度",
+        "s": "正观新闻·2026年12月02日",
+        "a": "中原区中原西路街道积极打造儿童友好社区，通过优化空间与服务提升基层治理温情。该实践为探索学校与社区协同育人、构建儿童参与型社区治理提供了宝贵经验。",
+        "u": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFBvcEpzajZXMGgwSmNuZHVmZFJfRno3M1VtUjVXZVpnVGYxSXBXTEE4NlB2SW85MUpoSnN4NFp2VGRkc1lRQkVPbmhCVkpSWWloajhmZWxDZXpDUzFr?oc=5",
+        "th": [
+          "儿童友好与儿童参与",
+          "社区协同与资源共享"
+        ]
+      },
+      {
+        "t": "喜报！东城区在第十六届书香中国·北京阅读季评选中荣获多项荣誉",
+        "s": "凤凰网·2026年12月04日",
+        "a": "东城区在第十六届书香中国·北京阅读季评选中斩获多项殊荣，区域全学科阅读推广成果显著。这些经验对学校如何深化书香校园建设、推进整本书阅读具有示范意义。",
+        "u": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFB2b0JRUTVWaWRsamFJV04zOGlGRHJWclo0UTk5ZTVxVFdmZHpLbmNvU0F2cHlUaU5KVXFUN2xQZm5SLXlJR2FrdGYzSUU?oc=5",
+        "th": [
+          "全学科阅读与书香校园"
+        ]
+      },
+      {
+        "t": "书香连亚太，悦读向未来！坪山实验教育集团读书节圆满落幕",
+        "s": "Sohu·2026年12月03日",
+        "a": "坪山实验教育集团近日举办以书香连亚太为主题的读书节，通过多元阅读实践拓宽师生国际视野。活动有效营造了浓郁的全学科阅读氛围，助力书香校园高质量发展。",
+        "u": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPUzkxTjNiQkZsYUpGNDI1ZU1RcjZBRXhHaFcwdHA5YWYwRDJEZ2FMV2x1aG5SYTV0MVNYd2pVclhPYWN0VDNGSmFKWHphVmhpOWJVUlpvTjlQNm0ydi1oRUtWQndhOGNQTDlhWER0MDNHY3VUS0NoeGtENXVZdWJuVUlBWFZGQy1q?oc=5",
+        "th": [
+          "全学科阅读与书香校园",
+          "跨区域合作"
+        ]
+      },
+      {
+        "t": "书香润边城 阅读促成长｜保靖县第四届“新华杯”校园阅读素养大赛：角逐阅读素养 建设书香保靖",
+        "s": "凤凰网·2026年12月01日",
+        "a": "保靖县成功举办第四届校园阅读素养大赛，通过以赛促读全面提升学生的综合阅读素养。该实践展示了在地化阅读推广活动在建设书香校园与提升育人质量中的重要作用。",
+        "u": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE94MHdaSkRvMFZPMEtSYXpWME5yQ1dNTzdjTW0tN004NzNxYnUybDRFT2hXWjVlWjVkaEp3ZW5xUnRuRnZpYVBNdlN4NjY?oc=5",
+        "th": [
+          "全学科阅读与书香校园",
+          "在地化资源"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026年12月6日（周日）",
+    "label": "12月6日",
     "lead": "今日资讯聚焦数智化教育变革与全学科阅读推广。多地与会专家学者共同探讨了人工智能时代下的教育教学创新与协同育人机制，同时多所学校与机构通过阅读素养大赛及多元书香活动深化校园阅读建设。",
     "trend": "当前教育实践正加速向数智化与深度体验转型。一方面，各级教育研讨会深入剖析大中小学贯通与AI赋能路径；另一方面，各中小学校及地区正通过阅读素养竞赛和人文场馆联动，有效推动全学科阅读与在地化资源的融合。",
     "cat1": [
@@ -875,8 +962,8 @@ window.EDU_QUESTIONS = {
     "在缺乏专业博物馆资源的偏远地区校外实践中，如何借助在地化资源弥补小型人文场馆课程的不足？"
   ],
   "儿童友好与儿童参与": [
-    "青浦的儿童“社区主理人”机制让儿童提案真正落地，我们在设计红领巾邮局的小型人文场馆课程时，如何借鉴这种“主理人”模式让少先队员深度参与场馆的展陈设计与日常运营？",
-    "当儿童参与社区治理的方案转化为现实时，学校应如何评估这些在地化实践对学生社会责任感及综合实践能力的真实促进作用？"
+    "中原区中原西路街道在打造儿童友好社区时，引入了哪些具体机制让儿童能够真正参与到基层社区治理方案的决策中？",
+    "在小型人文场馆及社区公共空间的改造中，如何借鉴儿童友好社区的理念提升其在地化课程开发的适配度？"
   ],
   "项目化学习与综合实践": [
     "重庆马家堡小学从工地观察中的工人安全隐患出发设计\"智慧安全帽\"，武汉国博小学从\"不用钉子怎么连接\"追问榫卯——两者都从真实观察长出项目，你的红领巾邮局周边有什么值得儿童追问的真实问题？",
@@ -886,8 +973,9 @@ window.EDU_QUESTIONS = {
     "南岳\"课程超市\"把选择权交给学生，成都新津要求项目成果可被使用——选择权与真实成果之间怎样形成闭环，而不是选完即结束？"
   ],
   "全学科阅读与书香校园": [
-    "保靖县阅读素养大赛的成功举办，对日常各学科教学中如何融入整本书阅读和整体育人提供了哪些反思？",
-    "面对不同学段学生的阅读兴趣差异，书香校园建设如何通过赛事与长效课程联动来解决持续性问题？"
+    "东城区在书香中国评选中斩获多项荣誉，其区域层面的全学科阅读指导方案如何转化为基层学校易于操作的课程实践？",
+    "坪山实验教育集团读书节中“书香连亚太”的理念，如何与日常各学科的整本书阅读教学深度融合？",
+    "保靖县通过“新华杯”阅读素养大赛推进书香校园建设，其赛后长效评价机制如何避免短期应试倾向并促进学生素养持续生长？"
   ],
   "AI与数字化": [
     "面对北京东城区等发布的人工智能教育发展指南，各校小型人文场馆及红领巾邮局等阵地，该如何切入人机协同新生态？",
@@ -903,5 +991,11 @@ window.EDU_QUESTIONS = {
   "社区协同与资源共享": [
     "宁夏探索的家校社协同育人“教联体”模式为区域资源整合提供了新思路，红领巾邮局作为小型人文场馆，如何借助此类教联体平台打通校外实践的“最后一公里”？",
     "华新实验小学重塑家校“合伙人”关系有效缓解了育儿焦虑，我们在依托红领巾邮局开展邮文化跨学科研学时，应如何邀请家长深度参与到课程共建中？"
+  ],
+  "跨区域合作": [
+    "中澳姐妹学校在云端共上烹饪课时，如何有效克服由于烹饪实操场地与食材差异带来的课程协同障碍？",
+    "镇江市外国语学校与乌兹别克斯坦学校结为姊妹校后，有哪些具体的长效机制来保障两校在课程教研与师生互访上的深度对接？",
+    "南京与韩国岭南大学的校企联动模式，对中职学校在打通跨国界产教融合路径时有哪些可借鉴的破局点？",
+    "三所学校开展AI体育云端跳绳赛时，如何通过跨校数据共享客观评价不同场馆环境下的运动表现？"
   ]
 };
