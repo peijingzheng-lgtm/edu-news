@@ -160,12 +160,12 @@ def resolve_gnews_to_original(url, title):
     try:
         best, best_score = None, 0
         for r in bing_search(title, n=8):
-            if 'news.google.com' in r['uri']:
+            if 'news.google.com' in r['uri'] or is_junk_url(r['uri']):
                 continue
             score = len(t_chars & set(c for c in r.get('title', '') if '\u4e00' <= c <= '\u9fff'))
             if score > best_score:
                 best_score, best = score, r['uri']
-        if best and best_score >= max(4, len(t_chars) // 3):
+        if best and best_score >= max(3, len(t_chars) // 4):
             return best
     except Exception:
         pass
