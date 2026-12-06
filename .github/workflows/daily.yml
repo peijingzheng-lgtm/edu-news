@@ -1,10 +1,10 @@
 name: 每日教育资讯更新
 
-# 每天北京时间 9:00 触发。
-# GitHub Actions 的 cron 用 UTC，北京时间 = UTC+8，所以写 01:00 UTC。
+# 每天北京时间 12:00 触发。
+# GitHub Actions 的 cron 用 UTC，北京时间 = UTC+8，所以写 04:00 UTC。
 on:
   schedule:
-    - cron: '0 1 * * *'
+    - cron: '0 4 * * *'
   workflow_dispatch:  # 允许在网页手动点「Run workflow」测试
 
 # 需要写权限，才能把新 data.js 提交回仓库
