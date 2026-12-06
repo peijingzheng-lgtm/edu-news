@@ -129,6 +129,9 @@ def is_junk_url(url):
         # 学校/机构官网的介绍性页面（学校概况/关于我们/师资等）
         if any(k in path for k in ("/xxgk", "/about", "/intro", "/gaiKuang", "/schoolIntro", "/zzjg")):
             return True
+        # 腾讯新闻热点分享页（view.inews.qq.com / news.qq.com/k/）需客户端渲染，浏览器常打不开
+        if "inews.qq.com" in host or host == "news.qq.com":
+            return True
         # 首页/纯门户（路径为空或只是 index）
         if path in ("", "/index.html", "/index.htm", "/default.html"):
             return True
