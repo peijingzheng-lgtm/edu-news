@@ -36,7 +36,8 @@ GEMINI_KEY = os.environ.get("GEMINI_KEY", "").strip()
 ARCHIVE_URL = "https://edu-news-archive.app.workbuddy.host/?sharecode=VIF2HNKSD7"
 
 # Gemini 模型候选（按优先级，逐个尝试直到成功）
-MODELS = ["gemini-2.5-flash", "gemini-3.8-flash", "gemini-2.5-flash-lite"]
+# 注意：Google 已对免费层下线 gemini-2.5-flash / 2.5-flash-lite，官方推荐新用户用 3.5-flash-lite
+MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
 
 WEEK_CN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
@@ -217,7 +218,7 @@ def _gemini_try(model, key_header_mode, use_search, prompt):
         headers = {"Authorization": "Bearer " + GEMINI_KEY}
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.7, "maxOutputTokens": 8192},
+        "generationConfig": {"temperature": 0.7, "maxOutputTokens": 16384},
     }
     if use_search:
         body["tools"] = [{"google_search": {}}]
