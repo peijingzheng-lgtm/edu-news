@@ -75,7 +75,27 @@ def http_get_text(url, timeout=15):
 
 
 # ---------------------------------------------------------------- 真实搜索（Bing/DuckDuckGo，无需 key，不受 Gemini 搜索配额限制）
-def bing_search(query, n=8):
+def is_junk_url(url):
+    """过滤首页/门户/百科/词典等非文章页——这些不适合作为"每日资讯"条目。"""
+    try:
+        p = urllib.parse.urlparse(url)
+        host = p.netloc.replace("www.", "")
+        path = p.path.rstrip("/")
+        # 百科/词典/知道类
+        if any(k in host for k in ("baike", "wikipedia", "zhidao", "wenku", "dict", "book118")):
+            return True
+        # 首页/纯门户（路径为空或只是 index）
+        if path in ("", "/index.html", "/index.htm", "/default.html"):
+            return True
+        # 常见门户根路径
+        if path.count("/") <= 0 and "." not in path:
+            return True
+        return False
+    except Exception:
+        return True
+
+
+def bing_search(query, n=10):
     try:
         html = http_get_text("https://www.bing.com/search?q=%s&setmkt=zh-CN&count=%d"
                              % (urllib.parse.quote(query), n))
@@ -138,10 +158,10 @@ def fetch_real_sources():
         if results:
             engines_ok += 1
             for r in results:
-                if r["uri"] not in pool:
+                if r["uri"] not in pool and not is_junk_url(r["uri"]):
                     pool[r["uri"]] = r
         time.sleep(1)  # 礼貌间隔，防限流
-    log("真实搜索完成：%d/%d 组查询命中，来源池 %d 条" % (engines_ok, len(queries), len(pool)))
+    log("真实搜索完成：%d/%d 组查询命中，过滤垃圾后来源池 %d 条" % (engines_ok, len(queries), len(pool)))
     return list(pool.values())
 
 
@@ -235,7 +255,9 @@ def build_prompt(archive, today_cn, pool):
 2. 禁止使用池子之外的文章——哪怕你"知道"某篇文章，只要它不在池子里，就不能用；
 3. 标题 t 和摘要 a 必须基于池子里该条目的标题与你的知识合理撰写，但不得虚构池子里没有的事实；
 4. 若池子里某方向文章不足，宁可该方向少写几篇，绝不用编造的文章凑数；
-5. 优先挑选日期较新（2026年）和与主题最对口的文章。
+5. 优先挑选日期较新（2026年）和与主题最对口的文章；
+6. 只能选【具体的一篇文章】：新闻报道、公众号文章、论文题录页均可；严禁选择网站首页、门户首页、官网首页、百科词条、词典、下载站等非文章页面（如 moe.gov.cn/index.html、baike.baidu.com、smartedu.cn 首页这类都禁止选用）；
+7. 每篇的 s 字段中的日期必须尽量具体（如 2026年11月），不要一律写"2026年"。
 
 【真实检索结果池】
 %s
