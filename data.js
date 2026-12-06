@@ -6,6 +6,109 @@ window.ARCHIVE = [
   {
     "date": "2026年12月6日（周日）",
     "label": "12月6日",
+    "lead": "今日资讯聚焦人工智能与教育教学深度融合的制度引领，以及基础教育高质量发展的多元协同育人路径。多地发布人工智能素养框架与发展指南，推动数智时代课程改革与教师能力建设。",
+    "trend": "从宏观顶层设计到底层标准落地，人工智能正规范、稳慎地进入基础教育体系；同时，家校社协同育人与区域教育高质量发展的研讨活动日益频繁，凸显跨界融合成长的新生态。",
+    "cat1": [
+      {
+        "t": "AI赋能核心素养导向的课程改革与教学评价成果展示交流活动在济南举办",
+        "s": "ThePaper.cn·2026年11月30日",
+        "a": "活动集中展示了人工智能赋能核心素养导向下的课程改革与教学评价创新成果。通过交流研讨，为数智时代中小学教学提质增效提供了可资借鉴的实践样本。",
+        "u": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFB5dFR5TTdoa2xoQkFXbUp0OUtEOWdNZ2NqdlpRbUVZbU1EYVRPRTl1Wmc5UVRtVzJtYTJ1SkMzR2Q4eWpXdFJIS1c4WExiUlIxdWFuMUlsdG5sZERjNEtxeQ?oc=5",
+        "th": [
+          "AI与数字化"
+        ]
+      },
+      {
+        "t": "北京东城区发布中小学人工智能教育发展指南，构建人机协同新生态",
+        "s": "新京报·2026年12月01日",
+        "a": "北京市东城区正式发布中小学人工智能教育发展指南，旨在构建人机协同的新型教育生态。该指南明确了人工智能教育的落地路径，助力区域教育智能化转型。",
+        "u": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9CcnAwRWZXRVBkRllMRnRaZEEtVE1kQnplMDhYbnduZWxRY1A5MFBrX2dYdDJzSjViV182WW5yMldZUmd5Yk5Fd1ZCQnBiNnZySzRYVTZrUUlZYUhrd2dGNXlIOU0?oc=5",
+        "th": [
+          "AI与数字化"
+        ]
+      },
+      {
+        "t": "基础教育稳慎推进人工智能应用，不是不用",
+        "s": "Jiemian.com·2026年12月02日",
+        "a": "文章指出基础教育阶段推进人工智能应用应保持稳慎态度，核心在于如何科学地“用”而非盲目排斥。这为学校在数字化浪潮中把握技术边界提供了理性的思考方向。",
+        "u": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFB0VmNta3ozQW9PMWo5M25MaFRhT0RvUmFBNHItaXNJT2tlZENTbUZwbFFKVFBXM0RLZGNQck9Wa21rTDRtQ1BwUUtKR196TktCSTZtSWNMcnM?oc=5",
+        "th": [
+          "AI与数字化"
+        ]
+      },
+      {
+        "t": "海峡两岸和澳门百余位校长专家研讨基础教育--大湾区频道",
+        "s": "人民网·2026年12月03日",
+        "a": "百余位海峡两岸及澳门的校长与专家齐聚一堂，围绕基础教育改革与发展展开深入研讨。活动搭建了跨区域教育交流平台，有力促进了基础教育理念的互学互鉴。",
+        "u": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBTV1NIZFd4ZjFFZ1NyMF9ucWpsSWUzVGtPdThWckF3MkFsMWV1eUJKQlo3cE1ZSmJ0c1FHMWJKM0ZMdHVMRXBsNldQb0ozZllLZEprc3pLSlI4S2k3RThpX2JocFhrVFpa?oc=5",
+        "th": [
+          "综合视野"
+        ]
+      },
+      {
+        "t": "专家研讨人工智能时代视觉艺术教育的价值",
+        "s": "华东师范大学·2026年12月03日",
+        "a": "华东师范大学组织专家学者就人工智能时代视觉艺术教育的核心价值展开研讨。会议探讨了技术冲击下艺术教育的独特育人功能与转型路径。",
+        "u": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9lUVViSnZpME9oUi1kaEtjME1EakRRYlg4UlZ0c1RmdkxPTUluZXdPQkZnVlU0aU02ckEzbk45NmE0YmZ1Mkl3Z2FlWVlkaWtSQVNXV253?oc=5",
+        "th": [
+          "AI与数字化",
+          "五育并举与德育"
+        ]
+      }
+    ],
+    "cat2": [
+      {
+        "t": "受权发布丨中共中央办公厅 国务院办公厅关于深入推进基础教育高质量发展的意见",
+        "s": "新华网·2026年12月02日",
+        "a": "中共中央办公厅、国务院办公厅印发了关于深入推进基础教育高质量发展的意见，为新时期教育改革指明了方向。文件强调系统推进与协同育人，是指导学校内涵式发展的重要遵循。",
+        "u": "https://news.google.com/rss/articles/CBMid0FVX3lxTE1ESmlteXFLb2ljLWNsRVdqWnJlLUpJbWxpVnluR2ZndTY4dTB1dzdySHh2dWlZcGJjVC1aTldSOGNfZFozcFJaOFJNeDJYQ0FxR2V0MWdmbVRqZW9GcHhQaTgtVWtFOC16RzNUQVZLek90dzlpUUVR?oc=5",
+        "th": [
+          "综合视野"
+        ]
+      },
+      {
+        "t": "一本“十年之书”发布 英特小学把AI时代的教育治理讲透了",
+        "s": "中国教育在线·2026年12月02日",
+        "a": "英特小学发布了记录十年探索历程的成果之书，系统总结了AI时代学校教育治理的创新实践。该书为基层学校应对智能化转型提供了可供复制的治理经验。",
+        "u": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5relY4em1NM01PQmpZa3ZHSHBDNXlMdDRnaXozRHh0bHFUc3JFNjZWai1kSVQtazNWYVJWaU1xLUpENm9Rc01FU1pDSHI3MkxRYnRHd0pYQ0xGY25naTZvRi00bmNCTUt3THY3SG1rSTRMU183Mnpv?oc=5",
+        "th": [
+          "AI与数字化",
+          "社区协同与资源共享"
+        ]
+      },
+      {
+        "t": "华新实验小学教育发展共同体重塑家校“合伙人”关系，破解育儿焦虑",
+        "s": "华龙网·2026年12月03日",
+        "a": "华新实验小学教育发展共同体通过创新机制重塑家校“合伙人”关系，有效缓解了家长的育儿焦虑。其实践探索了协同育人新模式，增强了家校社共育的实效性。",
+        "u": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9KWVQxcUZrQjhzVFFuQm1Uc1FIX0FGajl2Qkc2WXRnb0VFUWkxMHAzYUE0NWI3N3NXNGRkNGNTSnlFQV9qTjhlVTdYYnlwMmFDWlFVb0JTQzZRZ3ZfMUpRQlgzVFFhSHRTLThv?oc=5",
+        "th": [
+          "社区协同与资源共享"
+        ]
+      },
+      {
+        "t": "烟台市中小学生开展“五大主题”美育研学实践活动-烟台要闻",
+        "s": "水母网·2026年12月05日",
+        "a": "烟台市全面开展中小学生“五大主题”美育研学实践活动，将课堂延伸至广阔的社会人文与自然场景中。活动有效促进了学生审美素养与实践能力的协同发展。",
+        "u": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9XMjFHRWtYOThtQmlZdE5laF9VNC01YVhSbTdlM0hsUDlPcGMwZEFpR1NXZWdRTlpRRHR2MGg5MFdaMTJKYUhTMTRHYW9KSlZiU2FYWHBUdjByVzlFSFBLSk9aSDE?oc=5",
+        "th": [
+          "场馆课程与馆校合作",
+          "在地化资源"
+        ]
+      },
+      {
+        "t": "书香连亚太，悦读向未来！坪山实验教育集团读书节圆满落幕",
+        "s": "Sohu·2026年12月03日",
+        "a": "坪山实验教育集团成功举办以书香连亚太为主题的读书节闭幕活动。系列阅读推广实践深化了校园书香氛围，有效提升了学生的整本书阅读素养与跨文化视野。",
+        "u": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPUzkxTjNiQkZsYUpGNDI1ZU1RcjZBRXhHaFcwdHA5YWYwRDJEZ2FMV2x1aG5SYTV0MVNYd2pVclhPYWN0VDNGSmFKWHphVmhpOWJVUlpvTjlQNm0ydi1oRUtWQndhOGNQTDlhWER0MDNHY3VUS0NoeGtENXVZdWJuVUlBWFZGQy1q?oc=5",
+        "th": [
+          "全学科阅读与书香校园"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026年12月6日（周日）",
+    "label": "12月6日",
     "lead": "今日资讯聚焦数智时代的教育变革与高质量发展。多地通过发布人工智能素养框架、统筹推进基础教育协同育人及深化人文场馆实践，为教研转型提供了丰富的现实路径与理论支撑。",
     "trend": "从宏观政策引领到地方实践探索，数智教育正从‘概念普及’走向‘规范边界与素养落地’的深水区；同时，场馆课程与校外实践正加速融入全学科育人网络，助力学生核心素养的全面提升。",
     "cat1": [
@@ -535,9 +638,7 @@ window.EDU_QUESTIONS = {
     "七获全国生肖邮票设计金奖的长期训练，与\"一封信的旅行\"互动展板的一次体验，对你的课程目标分别意味着什么？短周期活动和长周期作品如何衔接？"
   ],
   "场馆课程与馆校合作": [
-    "枣庄市君山路小学与岳阳“流动博物馆”在引入外部场馆资源时，如何针对不同年龄段学生开发递进式的小型人文场馆课程？",
-    "结合成都自然博物馆的“育见未来”行动，学校在利用公共科普场馆时，如何避免流于形式的“走马观花”，从而深化学生的深度探究？",
-    "在缺乏大型人文场馆的基层学校中，如何借鉴流动博物馆的形式，低成本打造校内的微型人文展陈与体验空间？"
+    "烟台市开展的“五大主题”美育研学实践活动，对小型人文场馆如何设计“真探究”而非“看热闹”的深度课程有哪些启示？"
   ],
   "儿童友好与儿童参与": [
     "参考青浦儿童变身‘社区主理人’并让提案真正落地的实践，小型人文场馆在进行空间改造或课程设计时，应当如何建立长效机制让儿童真正参与到社区和场馆治理中？",
@@ -555,7 +656,8 @@ window.EDU_QUESTIONS = {
     "在推进书香校园建设过程中，如何将人文科普读物与跨学科项目化学习有机结合，切实提升学生的整本书阅读深度？"
   ],
   "AI与数字化": [
-    "随着中小学生人工智能素养框架与北京教师科技胜任力模型的发布，一线学校如何在日常教研中防止AI工具对学生独立思考造成替代？"
+    "面对北京东城区等发布的人工智能教育发展指南，各校小型人文场馆及红领巾邮局等阵地，该如何切入人机协同新生态？",
+    "在稳慎推进AI应用的大背景下，针对视觉艺术教育等传统美育课程，如何避免技术喧宾夺主并守住学生思考的主场？"
   ],
   "五育并举与德育": [
     "蒙阴把葫芦烙画融入孟良崮战役红色元素，淮安把思政课放进周恩来纪念馆与主题邮局——红色教育如何从符号接触变成儿童可理解、可表达的真实经验？",
@@ -565,10 +667,7 @@ window.EDU_QUESTIONS = {
     "南岳强调\"月月有赛事、校校有特色\"，但赛事也可能挤占日常课程；红领巾邮局如何以常规岗位和稳定开放证明育人成效，而不是依赖集中展示？"
   ],
   "社区协同与资源共享": [
-    "南联以\"社—校—馆\"三方分工把儿童导赏嵌入每周半天计划，武汉国博小学采用\"场馆提需求、教研搭支架、学校出课例\"——两种协同分工中，谁对课程质量最终负责？",
-    "南京\"长江十号\"接入长江干流11座主题邮局网络，上海\"梧桐少年邮局\"与派出所共建微课堂——你的红领巾邮局可以先连接哪一个现有网络，获得稳定而非一次性的资源？",
-    "南联社区因儿童导赏带动文旅活力，社区获得了真实收益；对照你的合作方，学校、邮政、场馆与社区各自可验收的所得是什么？",
-    "东营用财政、学校、社会多元经费保障与基地白名单管理研学，若小型人文场馆课程跨校共享，经费、安全与人员能否形成一份清晰的共享清单？",
-    "资源共享最怕\"牌子挂上、内容不流动\"——南联的场次培训与讲解任务已量化到20场、4场、12场，你的共享机制可以用哪些可检查的年度指标替代意向协议？"
+    "英特小学在AI时代教育治理的十年探索中，对于社区小型人文场馆和红领巾邮局的协同共建提供了哪些具体治理范式？",
+    "华新实验小学重塑家校“合伙人”关系的经验，能否迁移运用于儿童友好社区中人文场馆的在地化课程开发与家校社联动？"
   ]
 };
