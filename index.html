@@ -363,8 +363,9 @@
   </footer>
 </div>
 <script>
-/* 数据加载器：优先按最新提交 SHA 从 CDN 取数（SHA 地址为不可变缓存，永不受 CDN 陈旧缓存影响）；
-   SHA 查询失败则回退 @main 各镜像；再失败回退本地 data.js（保留同步时序，后续脚本无需改动） */
+/* 数据加载器：云端为主架构。①优先按 GitHub 最新提交 SHA 从 CDN 取数（SHA 地址为不可变缓存，
+   永不受 CDN 陈旧缓存影响，网页不依赖本机开机即随云端流水线每日更新）；
+   ②SHA 查询失败回退 @main 各镜像；③再失败回退发布目录内的本地 data.js（本地精编版兜底） */
 (function(){
   var REPO = 'peijingzheng-lgtm/edu-news';
   var CDNS = ['https://cdn.jsdelivr.net', 'https://fastly.jsdelivr.net', 'https://gcore.jsdelivr.net'];
@@ -382,40 +383,46 @@
     }catch(e){}
     return false;
   }
-  var ok = false;
-  // 第一步：查最新提交 SHA（公开接口，无需凭证）
+  // ① 主数据源：GitHub 仓库最新提交的 data.js（由云端流水线每日中午自动写入）
   var sha = '';
   try{
-    var x = new XMLHttpRequest();
-    x.open('GET', 'https://api.github.com/repos/'+REPO+'/commits?path=data.js&per_page=1&v='+v, false);
-    x.send(null);
-    if (x.status===200){
-      var j = JSON.parse(x.responseText);
-      if (j && j[0] && j[0].sha) sha = j[0].sha;
+    var gx = new XMLHttpRequest();
+    gx.open('GET', 'https://api.github.com/repos/'+REPO+'/commits/main?path=data.js&r='+v, false);
+    gx.send(null);
+    if (gx.status===200){
+      var gj = JSON.parse(gx.responseText);
+      if (gj && gj.sha) sha = gj.sha;
     }
   }catch(e){}
   if (sha){
-    for (var i=0;i<CDNS.length && !ok;i++){
-      ok = load(CDNS[i]+'/gh/'+REPO+'@'+sha+'/data.js');
+    for (var gi=0; gi<CDNS.length; gi++){
+      if (load(CDNS[gi]+'/gh/'+REPO+'@'+sha+'/data.js')) return;
     }
   }
-  // 第二步：SHA 不可用时回退 @main 镜像
-  for (var k=0;k<CDNS.length && !ok;k++){
-    ok = load(CDNS[k]+'/gh/'+REPO+'@main/data.js');
+  // ② 回退：@main 各镜像（SHA 查询失败或被限流时）
+  for (var mi=0; mi<CDNS.length; mi++){
+    if (load(CDNS[mi]+'/gh/'+REPO+'@main/data.js')) return;
   }
-  // 第三步：本地兜底
-  if(!ok) ok = load('data.js');
-  if(!ok){
-    window.ARCHIVE = window.ARCHIVE || [];
-    window.EDU_QUESTIONS = window.EDU_QUESTIONS || {};
-    console.warn('[教育拾光] 云端与本地数据均不可用，显示空归档');
-  }
+  // ③ 兜底：发布目录内的本地 data.js（本地手动精编版；站点要求 sharecode，否则 403）
+  var sc = (location.search.match(/[?&]sharecode=([^&]+)/)||[])[1]||'';
+  if (load('data.js'+(sc?('?sharecode='+encodeURIComponent(sc)):''))) return;
+  window.ARCHIVE = window.ARCHIVE || [];
+  window.EDU_QUESTIONS = window.EDU_QUESTIONS || {};
+  console.warn('[教育拾光] 数据加载失败，显示空归档');
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script>
 (function(){
   var app=document.getElementById('app');
+  /* 微信内置浏览器兼容：拦截 target=_blank 链接改为当前窗口跳转，保证文章可点击打开 */
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest?e.target.closest('a[target="_blank"]'):null;
+    if(a&&/MicroMessenger/i.test(navigator.userAgent)){
+      e.preventDefault();
+      window.location.href=a.href;
+    }
+  },true);
   /* 星标点击：事件委托绑定在 app 上，切换期次后依然有效 */
   app.addEventListener('click',function(e){
     var btn=e.target.closest('.star-btn');
@@ -439,7 +446,8 @@
   });
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
   function link(u){
-    return u?'':'<span class="s">暂无公开链接</span>';
+    if(!u) return '<span class="s">暂无公开链接</span>';
+    return '<a class="u" href="'+esc(u)+'" target="_blank" rel="noopener">阅读原文</a>';
   }
   function titleHTML(it){
     if(it.u) return '<a href="'+esc(it.u)+'" target="_blank" rel="noopener">'+esc(it.t)+'</a>';
