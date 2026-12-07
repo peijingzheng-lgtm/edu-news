@@ -108,6 +108,7 @@ def xueshu_search(query, n=8):
             title = re.sub(r"<[^>]+>", "", m.group(2)).strip()
             if title and all(x["uri"].split("?")[0] != href.split("?")[0] for x in out):
                 out.append({"uri": href, "title": title})
+        log("百度学术 [%s]：页面 %d 字，解析 %d 条" % (query[:24], len(html), len(out)))
         return out[:n]
     except Exception as e:
         log("百度学术搜索失败 [%s]: %s" % (query[:20], str(e)[:120]))
@@ -285,6 +286,7 @@ def bing_search(query, n=10):
             title = re.sub(r"<[^>]+>", "", m.group(2)).strip()
             if url.startswith("http") and "bing.com" not in url and "microsoft" not in url:
                 out.append({"uri": url, "title": title})
+        log("Bing [%s]：解析 %d 条" % (query[:24], len(out)))
         return out[:n]
     except Exception as e:
         log("Bing 搜索失败 [%s]: %s" % (query[:20], str(e)[:120]))
@@ -306,6 +308,7 @@ def ddg_search(query, n=8):
                     pass
             if href.startswith("http"):
                 out.append({"uri": href, "title": title})
+        log("DDG [%s]：解析 %d 条" % (query[:24], len(out)))
         return out[:n]
     except Exception as e:
         log("DDG 搜索失败 [%s]: %s" % (query[:20], str(e)[:120]))
