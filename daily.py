@@ -291,10 +291,13 @@ def fetch_real_sources():
         "跨区域 教育合作 结对 帮扶 学校",
         "在地文化 乡土课程 学校 课程开发",
         "全学科阅读 书香校园 整本书阅读 学校",
-        # 期刊论文定向（site: 限定，Google News RSS 不会命中，自动落到 Bing 补充）
-        "site:wanfangdata.com.cn 儿童友好 馆校合作 课程",
-        "site:wanfangdata.com.cn 少年邮局 OR 邮文化 OR 集邮 教育",
-        "site:wanfangdata.com.cn 全学科阅读 OR 整本书阅读 小学",
+    ]
+    # 期刊论文定向查询（单独处理：只收录万方/知网/百度学术论文页 URL）
+    # Bing 抓取端可能不理会 site: 限定符，所以三条路径并用：DDG site: + Bing site: + Bing 关键词变体
+    paper_queries = [
+        ("site:wanfangdata.com.cn 儿童友好 馆校合作 课程", "儿童友好 馆校合作 课程开发 万方数据 论文"),
+        ("site:wanfangdata.com.cn 少年邮局 OR 邮文化 OR 集邮 教育", "少年邮局 OR 邮文化 教育 万方数据 论文"),
+        ("site:wanfangdata.com.cn 全学科阅读 OR 整本书阅读 小学", "全学科阅读 OR 整本书阅读 小学 万方数据 论文"),
     ]
     pool = {}
     hits = 0
@@ -309,8 +312,21 @@ def fetch_real_sources():
                         and is_probably_edu(r.get('title', ''))):
                     pool[r['uri']] = r
         time.sleep(1)  # 礼貌间隔，防限流
-    log("真实搜索完成：%d/%d 组查询命中，过滤后来源池 %d 条" % (hits, len(queries), len(pool)))
-    _paper = [u for u in pool if "wanfangdata.com.cn" in u or "cnki" in u]
+    # 论文查询：只收万方/知网/百度学术论文页，不套新闻类过滤
+    paper_hits = 0
+    for q_site, q_kw in paper_queries:
+        results = ddg_search(q_site, 8) + bing_search(q_site, 8) + bing_search(q_kw, 8)
+        for r in results:
+            u = r['uri']
+            if u in pool:
+                continue
+            if any(k in u for k in ("wanfangdata.com.cn", "cnki", "xueshu.baidu.com/paper")):
+                pool[u] = r
+                paper_hits += 1
+        time.sleep(1)
+    log("真实搜索完成：%d/%d 组查询命中，过滤后来源池 %d 条（期刊论文 %d 条）"
+        % (hits, len(queries), len(pool), paper_hits))
+    _paper = [u for u in pool if "wanfangdata.com.cn" in u or "cnki" in u or "xueshu.baidu.com" in u]
     log("来源池含期刊论文题录 %d 条：%s" % (len(_paper), " ; ".join(u[:70] for u in _paper[:5])))
     return list(pool.values())
 
@@ -397,7 +413,7 @@ def build_prompt(archive, today_cn, pool):
     for i, s in enumerate(pool[:60], 1):
         meta = s.get('src') or ''
         uri = s.get('uri', '')
-        if "wanfangdata.com.cn" in uri or "cnki" in uri:
+        if "wanfangdata.com.cn" in uri or "cnki" in uri or "xueshu.baidu.com" in uri:
             meta = ('[期刊论文题录] ' + meta).strip()
         if s.get('pub'):
             meta += (' ' if meta else '') + s['pub']
@@ -667,7 +683,7 @@ def build_topup_prompt(need, issue, pool, today_cn, banned_urls=None):
     for i, s in enumerate(rest[:60], 1):
         meta = s.get('src') or ''
         uri = s.get('uri', '')
-        if "wanfangdata.com.cn" in uri or "cnki" in uri:
+        if "wanfangdata.com.cn" in uri or "cnki" in uri or "xueshu.baidu.com" in uri:
             meta = ('[期刊论文题录] ' + meta).strip()
         if s.get('pub'):
             meta += (' ' if meta else '') + s['pub']
