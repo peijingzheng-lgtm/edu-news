@@ -457,11 +457,11 @@ def build_prompt(archive, today_cn, pool):
     """把用户的全部内容规则浓缩成一条 prompt。来源池由脚本真实搜索获得，Gemini 只能从中选。"""
     # 历史标题清单（用于去重）
     history = []
-    for iss in archive[:6]:
+    for iss in archive[:15]:
         for cat in ("cat1", "cat2"):
             for art in iss.get(cat, []):
                 history.append(art.get("t", ""))
-    hist_text = "\n".join("- " + t for t in history[:60]) if history else "（无历史）"
+    hist_text = "\n".join("- " + t for t in history[:150]) if history else "（无历史）"
 
     # 已有主题名（用于聚类）
     themes = sorted(set(
@@ -634,6 +634,58 @@ def parse_generation(text):
     if "issue" not in obj or "cat1" not in obj["issue"] or "cat2" not in obj["issue"]:
         raise ValueError("JSON 缺少 issue.cat1/cat2：%s" % str(obj)[:200])
     return obj
+
+
+def title_overlap(t1, t2):
+    """两标题中文字符集合的交集占较短标题的比例，>=0.7 视为同一事件的换写。"""
+    c1 = set(c for c in (t1 or '') if '\u4e00' <= c <= '\u9fff')
+    c2 = set(c for c in (t2 or '') if '\u4e00' <= c <= '\u9fff')
+    if not c1 or not c2:
+        return 0.0
+    return len(c1 & c2) / min(len(c1), len(c2))
+
+
+def norm_url(u):
+    """URL 归一化（去掉 www 前缀、尾部斜杠与查询参数差异），用于跨期 URL 查重。"""
+    try:
+        p = urllib.parse.urlparse(u or '')
+        return (p.netloc.replace('www.', ''), p.path.rstrip('/'))
+    except Exception:
+        return (u or '', '')
+
+
+def drop_history_dups(issue, archive, today_date):
+    """跨期硬去重：任何在历史期次推送过的文章（标题相似或 URL 相同）一律丢弃。
+    同日期的待覆盖期次不算历史。返回 (丢弃数, 历史 URL 集合)。"""
+    hist_urls = set()
+    hist_titles = []
+    for iss in archive:
+        if iss.get('date') == today_date:
+            continue
+        for cat in ('cat1', 'cat2'):
+            for a in iss.get(cat, []):
+                hist_urls.add(norm_url(a.get('u', '')))
+                hist_urls.add(norm_url(a.get('src_url', '')))
+                hist_titles.append(a.get('t', ''))
+    dropped = 0
+    seen_urls, seen_titles = set(), []
+    for cat in ('cat1', 'cat2'):
+        keep = []
+        for a in issue.get(cat, []):
+            t, u = a.get('t', ''), a.get('u', '')
+            nu = norm_url(u)
+            dup = (nu in hist_urls or nu in seen_urls
+                   or any(title_overlap(t, h) >= 0.7 for h in hist_titles)
+                   or any(title_overlap(t, h) >= 0.7 for h in seen_titles))
+            if dup:
+                dropped += 1
+                log('跨期/重复去重：丢弃《%s》' % t[:40])
+            else:
+                keep.append(a)
+                seen_urls.add(nu)
+                seen_titles.append(t)
+        issue[cat] = keep
+    return dropped, hist_urls
 
 
 def validate_issue(issue):
@@ -1020,6 +1072,8 @@ def main():
     if not issue["date"].startswith("%d年%d月%d日" % (now.year, now.month, now.day)):
         issue["date"] = today_cn
     issue["label"] = label
+    # 跨期硬去重：历史期次已推送过的文章一律丢弃（同日期待覆盖期次除外）
+    drop_history_dups(issue, archive, issue["date"])
     # 用真实来源池修正 + 丢弃编造链接
     fix_links_with_sources(issue, pool)
     drop_fake_articles(issue, pool)
@@ -1047,6 +1101,11 @@ def main():
         log("验证-补写第 %d 遍后：当前 %d 篇，本轮丢弃 %d 篇" % (pass_no, total, dropped))
         if total >= TARGET_TOTAL and dropped == 0:
             break
+    # 最终跨期去重：补写可能带入历史重复，再查一遍并补缺口
+    d2, hist_urls = drop_history_dups(issue, archive, issue["date"])
+    if d2:
+        log("最终去重丢弃 %d 篇，发起补充补写" % d2)
+        topup_issue(issue, pool, today_cn, dead_urls | hist_urls)
     validate_issue(issue)
 
     # 合并：同日期期次直接覆盖（避免同日多次运行堆叠重复期次），否则插到最前
