@@ -39,7 +39,10 @@ ARCHIVE_URL = "https://edu-news-archive.app.workbuddy.host/?sharecode=VIF2HNKSD7
 
 # Gemini 模型候选（按优先级，逐个尝试直到成功）
 # 注意：Google 已对免费层下线 gemini-2.5-flash / 2.5-flash-lite，官方推荐新用户用 3.5-flash-lite
-MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+# flash-latest / flash-lite-latest 是官方别名端点，永远指向当前可用版本；各模型免费层配额独立，
+# 主力模型当日配额耗尽（429）时自动切换到后续候选。
+MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest",
+          "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.0-flash"]
 
 WEEK_CN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
