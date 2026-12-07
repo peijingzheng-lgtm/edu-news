@@ -288,6 +288,10 @@ def fetch_real_sources():
         "跨区域 教育合作 结对 帮扶 学校",
         "在地文化 乡土课程 学校 课程开发",
         "全学科阅读 书香校园 整本书阅读 学校",
+        # 期刊论文定向（site: 限定，Google News RSS 不会命中，自动落到 Bing 补充）
+        "site:wanfangdata.com.cn 儿童友好 馆校合作 课程",
+        "site:wanfangdata.com.cn 少年邮局 OR 邮文化 OR 集邮 教育",
+        "site:wanfangdata.com.cn 全学科阅读 OR 整本书阅读 小学",
     ]
     pool = {}
     hits = 0
@@ -413,7 +417,7 @@ def build_prompt(archive, today_cn, pool):
 
 【来源约束】
 - 两类中每类尽量各含 1-2 篇微信公众号文章（URL 含 mp.weixin.qq.com），来源标注格式「XX公众号·日期」。
-- 第二类可含 0-2 篇知网/万方期刊论文（URL 含 kns.cnki.net 或 wanfangdata），来源标注「《期刊名》年份·期刊论文」。
+- 第二类【优先纳入 1-2 篇】知网/万方期刊论文（URL 含 kns.cnki.net 或 wanfangdata，池中标注含「wanfangdata.com.cn」的条目即论文题录页），来源标注「《期刊名》年份·期刊论文」；摘要基于题录页标题与可推断的摘要信息撰写 2 句，不得虚构数据；池中确无论文条目时才可缺失。
 - 网页新闻来源标注「媒体名·日期」。日期尽量用文章标题/池子信息中可推断的真实日期，不得全部写同一天。
 
 【与历史去重】以下标题已收录过，不要重复：
