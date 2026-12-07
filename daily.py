@@ -310,6 +310,8 @@ def fetch_real_sources():
                     pool[r['uri']] = r
         time.sleep(1)  # 礼貌间隔，防限流
     log("真实搜索完成：%d/%d 组查询命中，过滤后来源池 %d 条" % (hits, len(queries), len(pool)))
+    _paper = [u for u in pool if "wanfangdata.com.cn" in u or "cnki" in u]
+    log("来源池含期刊论文题录 %d 条：%s" % (len(_paper), " ; ".join(u[:70] for u in _paper[:5])))
     return list(pool.values())
 
 
@@ -394,9 +396,12 @@ def build_prompt(archive, today_cn, pool):
     pool_lines = []
     for i, s in enumerate(pool[:60], 1):
         meta = s.get('src') or ''
+        uri = s.get('uri', '')
+        if "wanfangdata.com.cn" in uri or "cnki" in uri:
+            meta = ('[期刊论文题录] ' + meta).strip()
         if s.get('pub'):
             meta += (' ' if meta else '') + s['pub']
-        pool_lines.append('%d. %s [%s] | %s' % (i, s.get('title', '')[:60], meta or '来源未知', s['uri']))
+        pool_lines.append('%d. %s [%s] | %s' % (i, s.get('title', '')[:60], meta or '来源未知', uri))
     pool_text = "\n".join(pool_lines) if pool_lines else "（搜索失败，无来源池）"
 
     return """你是「教育拾光 · 教研助手」的每日资讯编辑。今天是 %s。请从下方【真实检索结果池】中挑选文章，生成今天的一期内容。
@@ -420,7 +425,7 @@ def build_prompt(archive, today_cn, pool):
 
 【来源约束】
 - 两类中每类尽量各含 1-2 篇微信公众号文章（URL 含 mp.weixin.qq.com），来源标注格式「XX公众号·日期」。
-- 第二类【优先纳入 1-2 篇】知网/万方期刊论文（URL 含 kns.cnki.net 或 wanfangdata，池中标注含「wanfangdata.com.cn」的条目即论文题录页），来源标注「《期刊名》年份·期刊论文」；摘要基于题录页标题与可推断的摘要信息撰写 2 句，不得虚构数据；池中确无论文条目时才可缺失。
+- 第二类【必须纳入 1-2 篇】知网/万方期刊论文：池中带 [期刊论文题录] 标记的条目就是论文题录页，只要存在至少 1 条标记条目，就必须从中选 1-2 篇放入第二类；仅在池中没有任何标记条目时才可缺失。来源标注「《期刊名》年份·期刊论文」（期刊名与年份从标题/URL 推断，万方 URL 中的期刊缩写如 cbybq 对应《传播与版权》）；摘要基于题录标题与可推断信息撰写 2 句，不得虚构数据。
 - 网页新闻来源标注「媒体名·日期」。日期尽量用文章标题/池子信息中可推断的真实日期，不得全部写同一天。
 
 【与历史去重】以下标题已收录过，不要重复：
@@ -661,9 +666,12 @@ def build_topup_prompt(need, issue, pool, today_cn, banned_urls=None):
     pool_lines = []
     for i, s in enumerate(rest[:60], 1):
         meta = s.get('src') or ''
+        uri = s.get('uri', '')
+        if "wanfangdata.com.cn" in uri or "cnki" in uri:
+            meta = ('[期刊论文题录] ' + meta).strip()
         if s.get('pub'):
             meta += (' ' if meta else '') + s['pub']
-        pool_lines.append('%d. %s [%s] | %s' % (i, s.get('title', '')[:60], meta or '来源未知', s['uri']))
+        pool_lines.append('%d. %s [%s] | %s' % (i, s.get('title', '')[:60], meta or '来源未知', uri))
     pool_text = "\n".join(pool_lines) if pool_lines else "（无剩余可用来源）"
     used_text = "\n".join("- " + u for u in used_urls if u)
 
@@ -682,7 +690,7 @@ def build_topup_prompt(need, issue, pool, today_cn, banned_urls=None):
 【已选用 URL 清单（禁止重复）】
 %s
 
-【数量】只输出 %d 篇，两类都可以有。
+【数量】只输出 %d 篇，两类都可以有。若池中有带 [期刊论文题录] 标记的条目（万方/知网题录页），优先补入 1 篇，来源标注「《期刊名》年份·期刊论文」，摘要基于题录标题与可推断信息撰写 2 句、不得虚构。
 
 【每篇文章字段】
 - t：标题；- s：来源·日期（「媒体名·日期」格式，日期尽量具体）；
