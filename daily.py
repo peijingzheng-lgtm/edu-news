@@ -88,6 +88,25 @@ PAPER_URL_PATTERNS = (
 )
 
 
+def bing_academic_search(query, n=8):
+    """必应学术检索：服务端渲染、收录知网/万方等中文学术源，返回论文题录页。"""
+    try:
+        html = http_get_text("https://cn.bing.com/academic/search?q=%s&form=ZDHLS"
+                             % urllib.parse.quote(query))
+        out = []
+        for m in re.finditer(r'<a[^>]+href="(https?://[^"]+)"[^>]*>(.*?)</a>', html, re.S):
+            u = m.group(1).replace("&amp;", "&")
+            title = re.sub(r"<[^>]+>", "", m.group(2)).strip()
+            if is_paper_url(u) and title and len(title) > 8:
+                if all(x["uri"] != u for x in out):
+                    out.append({"uri": u, "title": title})
+        log("Bing学术 [%s]：页面 %d 字，解析 %d 条" % (query[:24], len(html), len(out)))
+        return out[:n]
+    except Exception as e:
+        log("Bing学术搜索失败 [%s]: %s" % (query[:20], str(e)[:120]))
+        return []
+
+
 def is_paper_url(u):
     """判断是否为期刊论文的公开题录/摘要页（排除门户首页）。"""
     for key, pats in PAPER_URL_PATTERNS:
@@ -355,7 +374,9 @@ def fetch_real_sources():
     # 论文查询：只收真正的论文题录/摘要页，不套新闻类过滤
     paper_hits = 0
     for q_site, q_kw in paper_queries:
-        results = xueshu_search(q_kw, 8) + ddg_search(q_site, 8) + bing_search(q_site, 8)
+        q_dom = q_site.replace("site:wanfangdata.com.cn", '"d.wanfangdata.com.cn"')
+        results = (bing_academic_search(q_kw, 8) + xueshu_search(q_kw, 8)
+                   + ddg_search(q_site, 8) + bing_search(q_site, 8) + bing_search(q_dom, 8))
         for r in results:
             u = r['uri']
             if u in pool:
