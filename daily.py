@@ -42,7 +42,7 @@ ARCHIVE_URL = "https://edu-news-archive.app.workbuddy.host/?sharecode=VIF2HNKSD7
 # flash-latest / flash-lite-latest 是官方别名端点，永远指向当前可用版本；各模型免费层配额独立，
 # 主力模型当日配额耗尽（429）时自动切换到后续候选。
 MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest",
-          "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.0-flash"]
+          "gemini-3.5-flash", "gemini-flash-latest"]
 
 WEEK_CN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
@@ -78,6 +78,43 @@ def http_get_text(url, timeout=15):
 
 
 # ---------------------------------------------------------------- 真实搜索（Google News RSS 为主 + Bing/DDG 补充，全部无需 key）
+PAPER_URL_PATTERNS = (
+    # 万方论文详情页：d.wanfangdata.com.cn/periodical/xxx 等
+    ("wanfangdata.com.cn", ("/periodical", "/thesis", "/degree", "/conference", "/proceeding", "/patent", "d.wanfangdata.com.cn")),
+    # 知网论文详情页：kns.cnki.net/kcms2/article/abstract 等（排除 dict/zhifu/advSearch 等门户页）
+    ("cnki", ("kcms", "article", "abstract", "detail.aspx")),
+    # 百度学术聚合页（公开摘要，规则允许）
+    ("xueshu.baidu.com/paper", ()),
+)
+
+
+def is_paper_url(u):
+    """判断是否为期刊论文的公开题录/摘要页（排除门户首页）。"""
+    for key, pats in PAPER_URL_PATTERNS:
+        if key in u:
+            if not pats or any(p in u for p in pats):
+                return True
+    return False
+
+
+def xueshu_search(query, n=8):
+    """百度学术检索：服务端渲染、无需 key，返回论文聚合页（xueshu.baidu.com/paper/...）。"""
+    try:
+        html = http_get_text("https://xueshu.baidu.com/s?wd=%s&ie=utf-8&rn=%d"
+                             % (urllib.parse.quote(query), n))
+        out = []
+        for m in re.finditer(r'<a[^>]+href="(/paper/[^"]+)"[^>]*>(.*?)</a>', html, re.S):
+            href = "https://xueshu.baidu.com" + m.group(1)
+            title = re.sub(r"<[^>]+>", "", m.group(2)).strip()
+            if title and all(x["uri"].split("?")[0] != href.split("?")[0] for x in out):
+                out.append({"uri": href, "title": title})
+        return out[:n]
+    except Exception as e:
+        log("百度学术搜索失败 [%s]: %s" % (query[:20], str(e)[:120]))
+        return []
+
+
+
 def google_news_rss(query, when='7d', n=12):
     """Google News RSS 新闻流：真实、新鲜（可限定最近N天）、结构稳定。链接为跳转链接，浏览器打开自动转到原文。"""
     try:
@@ -312,21 +349,21 @@ def fetch_real_sources():
                         and is_probably_edu(r.get('title', ''))):
                     pool[r['uri']] = r
         time.sleep(1)  # 礼貌间隔，防限流
-    # 论文查询：只收万方/知网/百度学术论文页，不套新闻类过滤
+    # 论文查询：只收真正的论文题录/摘要页，不套新闻类过滤
     paper_hits = 0
     for q_site, q_kw in paper_queries:
-        results = ddg_search(q_site, 8) + bing_search(q_site, 8) + bing_search(q_kw, 8)
+        results = xueshu_search(q_kw, 8) + ddg_search(q_site, 8) + bing_search(q_site, 8)
         for r in results:
             u = r['uri']
             if u in pool:
                 continue
-            if any(k in u for k in ("wanfangdata.com.cn", "cnki", "xueshu.baidu.com/paper")):
+            if is_paper_url(u):
                 pool[u] = r
                 paper_hits += 1
         time.sleep(1)
     log("真实搜索完成：%d/%d 组查询命中，过滤后来源池 %d 条（期刊论文 %d 条）"
         % (hits, len(queries), len(pool), paper_hits))
-    _paper = [u for u in pool if "wanfangdata.com.cn" in u or "cnki" in u or "xueshu.baidu.com" in u]
+    _paper = [u for u in pool if is_paper_url(u)]
     log("来源池含期刊论文题录 %d 条：%s" % (len(_paper), " ; ".join(u[:70] for u in _paper[:5])))
     return list(pool.values())
 
@@ -413,7 +450,7 @@ def build_prompt(archive, today_cn, pool):
     for i, s in enumerate(pool[:60], 1):
         meta = s.get('src') or ''
         uri = s.get('uri', '')
-        if "wanfangdata.com.cn" in uri or "cnki" in uri or "xueshu.baidu.com" in uri:
+        if is_paper_url(uri):
             meta = ('[期刊论文题录] ' + meta).strip()
         if s.get('pub'):
             meta += (' ' if meta else '') + s['pub']
@@ -537,14 +574,10 @@ def _gemini_try(model, key_header_mode, use_search, prompt):
 def call_gemini(prompt):
     """依次尝试各种组合，返回 (生成文本, 真实来源列表)；全部失败则抛异常。"""
     attempts = []
-    # 优先：x-goog-api-key + 联网搜索，逐模型尝试
+    # 逐模型尝试：先联网搜索，失败再试非联网（实测 x-goog-api-key 可用，Bearer 恒 401 已弃）
     for m in MODELS:
         attempts.append((m, "x-goog-api-key", True))
         attempts.append((m, "x-goog-api-key", False))
-    # 再试 Bearer 方式
-    for m in MODELS[:2]:
-        attempts.append((m, "bearer", True))
-        attempts.append((m, "bearer", False))
 
     last_err = None
     for model, kh, search in attempts:
@@ -683,7 +716,7 @@ def build_topup_prompt(need, issue, pool, today_cn, banned_urls=None):
     for i, s in enumerate(rest[:60], 1):
         meta = s.get('src') or ''
         uri = s.get('uri', '')
-        if "wanfangdata.com.cn" in uri or "cnki" in uri or "xueshu.baidu.com" in uri:
+        if is_paper_url(uri):
             meta = ('[期刊论文题录] ' + meta).strip()
         if s.get('pub'):
             meta += (' ' if meta else '') + s['pub']
