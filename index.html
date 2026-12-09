@@ -363,52 +363,73 @@
   </footer>
 </div>
 <script>
-/* 数据加载器：云端为主架构。①优先按 GitHub 最新提交 SHA 从 CDN 取数（SHA 地址为不可变缓存，
-   永不受 CDN 陈旧缓存影响，网页不依赖本机开机即随云端流水线每日更新）；
-   ②SHA 查询失败回退 @main 各镜像；③再失败回退发布目录内的本地 data.js（本地精编版兜底） */
+/* 数据加载器：本地秒开打底 + 云端异步增量更新（解决微信扫码后白屏卡顿）。
+   ①先同步读发布目录 data.js（毫秒级，杜绝白屏）；
+   ②后台异步按 GitHub 最新 SHA 从 CDN 拉云端数据（6秒超时、fastly 优先，不阻塞渲染）；
+   ③云端若比本地新，缓存后静默 reload 一次（sessionStorage 标记防循环）。
+   这样扫码即开，且云端每日中午更新后仍能自动同步到页面。 */
 (function(){
   var REPO = 'peijingzheng-lgtm/edu-news';
-  var CDNS = ['https://cdn.jsdelivr.net', 'https://fastly.jsdelivr.net', 'https://gcore.jsdelivr.net'];
+  var CDNS = ['https://fastly.jsdelivr.net', 'https://cdn.jsdelivr.net', 'https://gcore.jsdelivr.net'];
   var v = Date.now();
-  function load(url){
-    try{
-      var x = new XMLHttpRequest();
-      x.open('GET', url+(url.indexOf('?')>-1?'&':'?')+'v='+v, false);
-      x.send(null);
-      if (x.status===200 && x.responseText && x.responseText.indexOf('window.ARCHIVE')>=0){
-        (new Function(x.responseText))();
-        console.log('[教育拾光] 数据源：'+url);
-        return true;
-      }
-    }catch(e){}
-    return false;
-  }
-  // ① 主数据源：GitHub 仓库最新提交的 data.js（由云端流水线每日中午自动写入）
-  var sha = '';
-  try{
-    var gx = new XMLHttpRequest();
-    gx.open('GET', 'https://api.github.com/repos/'+REPO+'/commits/main?path=data.js&r='+v, false);
-    gx.send(null);
-    if (gx.status===200){
-      var gj = JSON.parse(gx.responseText);
-      if (gj && gj.sha) sha = gj.sha;
-    }
-  }catch(e){}
-  if (sha){
-    for (var gi=0; gi<CDNS.length; gi++){
-      if (load(CDNS[gi]+'/gh/'+REPO+'@'+sha+'/data.js')) return;
-    }
-  }
-  // ② 回退：@main 各镜像（SHA 查询失败或被限流时）
-  for (var mi=0; mi<CDNS.length; mi++){
-    if (load(CDNS[mi]+'/gh/'+REPO+'@main/data.js')) return;
-  }
-  // ③ 兜底：发布目录内的本地 data.js（本地手动精编版；站点要求 sharecode，否则 403）
   var sc = (location.search.match(/[?&]sharecode=([^&]+)/)||[])[1]||'';
-  if (load('data.js'+(sc?('?sharecode='+encodeURIComponent(sc)):''))) return;
-  window.ARCHIVE = window.ARCHIVE || [];
-  window.EDU_QUESTIONS = window.EDU_QUESTIONS || {};
-  console.warn('[教育拾光] 数据加载失败，显示空归档');
+  var CK = 'eduCloudData', RK = 'eduCloudDidReload';
+  function apply(t){ try{ (new Function(t))(); return true; }catch(e){ return false; } }
+  function dateNum(s){ var m=/(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(String(s||'')); return m?(+m[1]*10000 + +m[2]*100 + +m[3]):0; }
+  function latest(){ var a=window.ARCHIVE&&window.ARCHIVE[0]; return a&&a.date?String(a.date):''; }
+
+  // reload 后：直接用刚缓存的云端数据，不再拉取（防循环）
+  if (sessionStorage.getItem(RK)==='1'){
+    sessionStorage.removeItem(RK);
+    var cached = sessionStorage.getItem(CK);
+    if (cached && apply(cached)) return;
+  }
+  // ① 本地打底：同步读发布目录 data.js（极快），保证扫码即开、绝不白屏
+  try{
+    var x = new XMLHttpRequest();
+    x.open('GET', 'data.js'+(sc?('?sharecode='+encodeURIComponent(sc)):'')+'&v='+v, false);
+    x.send(null);
+    if (x.status===200 && x.responseText && x.responseText.indexOf('window.ARCHIVE')>=0) apply(x.responseText);
+  }catch(e){}
+  if (!window.ARCHIVE){ window.ARCHIVE=[]; window.EDU_QUESTIONS={}; }
+
+  // ② 后台异步拉云端（不阻塞页面渲染）
+  function ajax(url, ms, cb){
+    var y = new XMLHttpRequest(), done = false;
+    try{
+      y.open('GET', url+(url.indexOf('?')>-1?'&':'?')+'v='+v, true);
+      y.timeout = ms;
+      y.onreadystatechange = function(){ if (y.readyState===4 && !done){ done=true; cb(y.status===200?y.responseText:null); } };
+      y.ontimeout = function(){ if (!done){ done=true; cb(null); } };
+      y.onerror = function(){ if (!done){ done=true; cb(null); } };
+      y.send(null);
+    }catch(e){ if (!done){ done=true; cb(null); } }
+  }
+  function checkCloud(t){
+    if (!t || t.indexOf('window.ARCHIVE')<0) return false;
+    var m = /"date"\s*:\s*"([^"]+)"/.exec(t);
+    var nd = m ? m[1] : '';
+    if (!nd) return false;
+    if (dateNum(nd) > dateNum(latest())){
+      sessionStorage.setItem(CK, t);
+      sessionStorage.setItem(RK, '1');
+      location.reload();
+    }
+    return true;
+  }
+  // 先取最新 SHA（不可变地址，绕开 CDN 陈旧缓存），再按 fastly→cdn→gcore 顺序拉取
+  ajax('https://api.github.com/repos/'+REPO+'/commits/main?path=data.js', 6000, function(r){
+    var sha = '';
+    try{ sha = (JSON.parse(r)||{}).sha || ''; }catch(e){}
+    if (!sha) return;
+    var i = 0;
+    (function next(){
+      if (i>=CDNS.length) return;
+      ajax(CDNS[i++]+'/gh/'+REPO+'@'+sha+'/data.js', 6000, function(t){
+        if (!checkCloud(t)) next();
+      });
+    })();
+  });
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
